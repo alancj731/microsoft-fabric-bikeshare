@@ -7,14 +7,18 @@
 # META     "name": "synapse_pyspark"
 # META   },
 # META   "dependencies": {
-# META     "warehouse": {
-# META       "default_warehouse": "17ba578d-d902-48f4-b564-bd7d62e68aa7",
-# META       "known_warehouses": [
+# META     "lakehouse": {
+# META       "default_lakehouse": "94a15ab6-da94-4fcf-bc00-2571121639d3",
+# META       "default_lakehouse_name": "lh_bronze",
+# META       "default_lakehouse_workspace_id": "ee78f271-8f3f-487d-87e6-1673ddff62cf",
+# META       "known_lakehouses": [
 # META         {
-# META           "id": "17ba578d-d902-48f4-b564-bd7d62e68aa7",
-# META           "type": "Lakewarehouse"
+# META           "id": "94a15ab6-da94-4fcf-bc00-2571121639d3"
 # META         }
 # META       ]
+# META     },
+# META     "warehouse": {
+# META       "known_warehouses": []
 # META     }
 # META   }
 # META }
