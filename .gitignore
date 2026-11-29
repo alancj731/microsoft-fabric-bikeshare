@@ -1,0 +1,24 @@
+# Secrets
+.env
+*.env
+poller/.env
+
+# Generated notebooks for import (built from notebooks/*.py)
+dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Local test data
+.localtest/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
