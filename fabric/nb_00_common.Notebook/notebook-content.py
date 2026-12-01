@@ -16,6 +16,10 @@
 # META           "id": "94a15ab6-da94-4fcf-bc00-2571121639d3"
 # META         }
 # META       ]
+# META     },
+# META     "environment": {
+# META       "environmentId": "3d284130-fd34-b017-40da-b3e938b2efd0",
+# META       "workspaceId": "00000000-0000-0000-0000-000000000000"
 # META     }
 # META   }
 # META }
@@ -67,7 +71,7 @@ BRONZE_LH = "lh_bronze"
 
 # Set to True if your lakehouses were created with "Lakehouse schemas" enabled
 # (tables are then addressed as lakehouse.schema.table).
-USE_SCHEMAS = False
+USE_SCHEMAS = True
 
 def tbl(name, lakehouse=BRONZE_LH, schema="dbo"):
     """Fully qualified table name, e.g. tbl('etl_run_log') -> 'lh_bronze.etl_run_log'."""
@@ -76,6 +80,7 @@ def tbl(name, lakehouse=BRONZE_LH, schema="dbo"):
 # Local file API path and Spark path of the default lakehouse's Files area.
 # The environment variables only exist for local testing outside Fabric.
 FILES_ROOT = os.environ.get("BIKESHARE_FILES_ROOT", "/lakehouse/default/Files")
+
 SPARK_FILES_ROOT = os.environ.get("BIKESHARE_SPARK_FILES_ROOT", "Files")
 
 if not os.path.isdir(FILES_ROOT):
