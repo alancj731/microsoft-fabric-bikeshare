@@ -119,20 +119,28 @@ fabric-bikeshare/
 - [ ] **0.3** In `bikeshare-dev`, create three lakehouses: `lh_bronze`, `lh_silver`, `lh_gold`.
       > If the "Lakehouse schemas" option is on when you create them, set `USE_SCHEMAS = True`
       > in `nb_00_common` (tables become `lh_bronze.dbo.<table>`).
-- [ ] **0.4** Push this folder to a new GitHub repository (e.g. `fabric-bikeshare`):
+> **Branching:** day-to-day work happens on the **`dev`** branch, which the `bikeshare-dev`
+> workspace syncs with. `main` is kept for production: it only changes through a pull request
+> from `dev`, and in Phase 7 a merge to `main` deploys to `bikeshare-prod`.
+
+- [ ] **0.4** Push the `dev` branch to the GitHub repository `microsoft-fabric-bikeshare`:
 
 ```bash
 git add . && git commit -m "Scaffold project and Phase 1 bronze notebooks"
 ```
 
 ```bash
-git remote add origin https://github.com/<you>/fabric-bikeshare.git && git push -u origin main
+git remote add origin https://github.com/alancj731/microsoft-fabric-bikeshare.git
+```
+
+```bash
+git push -u origin dev
 ```
 
 - [ ] **0.5** Connect `bikeshare-dev` to GitHub: Workspace settings → **Git integration** →
       GitHub → fine-grained personal access token (Contents: read/write on this repo) →
-      repo, branch `main`, folder **`/fabric`**. Commit the workspace (the three lakehouses appear
-      under `fabric/` in GitHub).
+      repo, branch **`dev`**, folder **`/fabric`**. Commit the workspace (the three lakehouses appear
+      under `fabric/` on the `dev` branch in GitHub).
 - [ ] **0.6** Create a Fabric **Environment** `env_bikeshare` (Runtime 1.3 or newer), publish it,
       and set it as the workspace default (Workspace settings → Data Engineering/Science → Spark
       settings → Environment). Phase 2 attaches the `bikeshare` wheel to it.
@@ -210,12 +218,40 @@ SELECT _source_month, COUNT(*) AS trips FROM citibike_trips_raw GROUP BY _source
 ```
 
 - [ ] **1.6** Build the pipeline `pl_ingest_master` (Lookup → Filter → ForEach → Switch →
-      Notebook) following **[docs/pl_ingest_master.md](docs/pl_ingest_master.md)**.
+      Notebook) following **[docs/pl_ingest_master.md](docs/pl_ingest_master.md)**. Before the
+      first run, make the four notebooks share **one** Spark session. Otherwise each Notebook
+      activity starts its own session, and on a small capacity the pipeline fails with
+      `TooManyRequestsForCapacity` (see the troubleshooting box below):
+      1. Workspace settings → **Data Engineering/Science → Spark settings → High concurrency** →
+         turn on **For pipeline running multiple notebooks** → Save.
+      2. On each Notebook activity (`nb_trips`, `nb_weather`, `nb_holidays`, `nb_stations`):
+         **Settings → Advanced settings → Session tag** = `ingest`. Use exactly the same text on all
+         four, because a different tag starts a separate session.
+      3. On each Notebook activity: **General → Retry** `2`, **Retry interval (sec)** `120`, so a
+         short capacity peak is retried after it has passed.
 - [ ] **1.7** Run the pipeline twice; the second run must not change existing row counts.
+      With the shared session, only the first notebook spends time starting Spark; the next three
+      start within seconds.
 - [ ] **1.8** Schedule it daily (the station snapshot needs one run per day for SCD2 history).
 - [ ] **1.9** Run the trips notebook / pipeline until the history you want is loaded
       (each run adds 2 months; Citi Bike publishes each month in the first weeks of the next).
 - [ ] **1.10** Commit the workspace to Git.
+
+> **Troubleshooting: `TooManyRequestsForCapacity` (HTTP 430).** A Notebook activity fails after
+> about 20 s with *"Failed to create Livy session … you've hit spark overall capacity compute
+> limit"*, and `etl_run_log` has no row for that notebook (it never started).
+> The notebook itself is fine: the capacity had no free Spark cores to start another session.
+> Every Notebook activity without a shared session tag starts its own session, a just-finished
+> session can still hold its cores for a moment, and **interactive notebook sessions count too**.
+> An interactive session stays alive until you stop it or it times out after about 20 minutes idle.
+> On a trial or F2–F8 capacity, one or two sessions can use up everything.
+>
+> - **Fix now:** stop your open notebook sessions (notebook ribbon → **Stop session**, or the
+>   Monitoring hub → cancel running notebooks), then re-run the pipeline. This is safe because
+>   the loads are idempotent: sources that already succeeded are not duplicated.
+> - **Prevent it:** use the shared session tag and retry settings from step 1.6. To see what is
+>   holding capacity, check Workspace settings → **Job management**, which lists running and
+>   queued Spark jobs.
 
 > **Testing changes locally (optional):** `scripts/run_local.py` runs any notebook on a local
 > Spark 3.5 + Delta 3.2 (≈ Fabric Runtime 1.3), with `.localtest/` acting as the lakehouse.
@@ -732,7 +768,8 @@ jobs:
 - [ ] Create a service principal (app registration) and give it Contributor on `bikeshare-prod`;
       enable "Service principals can use Fabric APIs" in the tenant settings.
 - [ ] Add a `parameter.yml` that swaps DEV lakehouse/workspace IDs for PROD ones.
-- [ ] Workflow `cd.yml` on push to `main`:
+- [ ] Workflow `cd.yml` on push to `main`. Work stays on `dev` (synced with `bikeshare-dev`).
+      To release, open a pull request `dev` → `main`; CI runs on the PR, and merging it deploys to PROD:
 
 ```python
 # deploy.py — run by the workflow
@@ -765,7 +802,8 @@ Store secrets in GitHub **Actions secrets**, never in the repo.
 - [ ] Add a "Lessons learned / what I'd do next" section (e.g. ML demand forecast with Fabric
       Data Science + MLflow, semantic-link (`sempy`) model tests, Purview lineage).
 
-**Done when:** a push to `main` runs tests and deploys to PROD, and the README stands on its own.
+**Done when:** a pull request from `dev` runs the tests, merging it into `main` deploys to PROD,
+and the README stands on its own.
 
 ---
 
@@ -774,6 +812,7 @@ Store secrets in GitHub **Actions secrets**, never in the repo.
 | Topic | Note |
 |---|---|
 | Capacity usage | Pause or scale down your capacity when not working; the streaming poller + Eventhouse consume capacity continuously — run them only for demo windows. |
+| Spark capacity limit | `TooManyRequestsForCapacity` (HTTP 430) when a notebook starts means there are too many Spark sessions for the SKU. Stop idle interactive sessions, and let the pipeline notebooks share one session (high concurrency + session tag `ingest`, step 1.6). |
 | Data volume | Start with 3–6 months of trips; one full year is tens of millions of rows. |
 | Citi Bike file names | From 2024 on: one `YYYYMM-citibike-tripdata.zip` per month, containing `-part1..4.csv`. 2019–2023 are yearly bundles (`YYYY-citibike-tripdata.zip`) — not handled by `nb_10_ingest_trips`. |
 | Trip schema change | Files before Feb 2021 use a different schema (`tripduration`, `starttime`, `bikeid`…). Stick to 2021+ or add a schema-mapping step in silver. |
