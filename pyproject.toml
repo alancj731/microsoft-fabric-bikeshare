@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bikeshare"
+version = "0.1.0"
+description = "Silver-layer transforms and data-quality rules for the Fabric bike-share project"
+requires-python = ">=3.10"
+# No runtime dependencies on purpose: Fabric already provides pyspark. Listing it here would make
+# the environment try to install a second copy when the wheel is published.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pyspark==3.5.3", "pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
