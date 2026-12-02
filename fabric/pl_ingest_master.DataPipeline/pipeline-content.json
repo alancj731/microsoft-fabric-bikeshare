@@ -1,0 +1,227 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "LakehouseTableSource"
+          },
+          "datasetSettings": {
+            "type": "LakehouseTable",
+            "typeProperties": {
+              "schema": "dbo",
+              "table": "ingestion_config"
+            },
+            "schema": [],
+            "connectionSettings": {
+              "name": "lh_bronze",
+              "properties": {
+                "type": "Lakehouse",
+                "typeProperties": {
+                  "artifactId": "121639d3-2571-bc00-4fcf-da9494a15ab6",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000",
+                  "rootFolder": "Tables"
+                },
+                "externalReferences": {
+                  "connection": "08fd71b1-9dc4-4989-a99d-4e5fd4aaf2dd"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "lkp_config",
+        "dependsOn": []
+      },
+      {
+        "type": "Filter",
+        "typeProperties": {
+          "items": {
+            "value": "@activity('lkp_config').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@equals(item().enabled, true)",
+            "type": "Expression"
+          }
+        },
+        "name": "flt_enabled",
+        "dependsOn": [
+          {
+            "activity": "lkp_config",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ForEach",
+        "typeProperties": {
+          "isSequential": true,
+          "items": {
+            "value": "@activity('flt_enabled').output.Value",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "type": "Switch",
+              "typeProperties": {
+                "on": {
+                  "value": "@item().source",
+                  "type": "Expression"
+                },
+                "cases": [
+                  {
+                    "value": "citibike_trips",
+                    "activities": [
+                      {
+                        "type": "TridentNotebook",
+                        "typeProperties": {
+                          "notebookId": "f708ca20-d454-addc-468e-e4f9fba351cd",
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "parameters": {
+                            "pipeline_run_id": {
+                              "value": "@pipeline().RunId",
+                              "type": "string"
+                            }
+                          },
+                          "sessionTag": "ingest"
+                        },
+                        "policy": {
+                          "timeout": "0.02:00:00",
+                          "retry": 2,
+                          "retryIntervalInSeconds": 120,
+                          "secureInput": false,
+                          "secureOutput": false
+                        },
+                        "name": "nb_trips",
+                        "dependsOn": []
+                      }
+                    ]
+                  },
+                  {
+                    "value": "weather_hourly",
+                    "activities": [
+                      {
+                        "type": "TridentNotebook",
+                        "typeProperties": {
+                          "notebookId": "4528383c-37f8-a86c-4519-eb33d76a4190",
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "parameters": {
+                            "pipeline_run_id": {
+                              "value": "@pipeline().RunId",
+                              "type": "string"
+                            }
+                          },
+                          "sessionTag": "ingest"
+                        },
+                        "policy": {
+                          "timeout": "0.00:30:00",
+                          "retry": 2,
+                          "retryIntervalInSeconds": 120,
+                          "secureInput": false,
+                          "secureOutput": false
+                        },
+                        "name": "nb_weather",
+                        "dependsOn": []
+                      }
+                    ]
+                  },
+                  {
+                    "value": "holidays",
+                    "activities": [
+                      {
+                        "type": "TridentNotebook",
+                        "typeProperties": {
+                          "notebookId": "6abe52f9-98bb-9ad3-4a94-673aae62f3a2",
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "parameters": {
+                            "pipeline_run_id": {
+                              "value": "@pipeline().RunId",
+                              "type": "string"
+                            }
+                          },
+                          "sessionTag": "ingest"
+                        },
+                        "policy": {
+                          "timeout": "0.00:30:00",
+                          "retry": 2,
+                          "retryIntervalInSeconds": 120,
+                          "secureInput": false,
+                          "secureOutput": false
+                        },
+                        "name": "nb_holidays",
+                        "dependsOn": []
+                      }
+                    ]
+                  },
+                  {
+                    "value": "station_information",
+                    "activities": [
+                      {
+                        "type": "TridentNotebook",
+                        "typeProperties": {
+                          "notebookId": "44a1ace7-ad88-8342-4529-5bbbd2410594",
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "parameters": {
+                            "pipeline_run_id": {
+                              "value": "@pipeline().RunId",
+                              "type": "string"
+                            }
+                          },
+                          "sessionTag": "ingest"
+                        },
+                        "policy": {
+                          "timeout": "0.00:30:00",
+                          "retry": 2,
+                          "retryIntervalInSeconds": 120,
+                          "secureInput": false,
+                          "secureOutput": false
+                        },
+                        "name": "nb_stations",
+                        "dependsOn": []
+                      }
+                    ]
+                  }
+                ],
+                "defaultActivities": [
+                  {
+                    "type": "Fail",
+                    "typeProperties": {
+                      "message": "@concat('No notebook mapped for source ', item().source)",
+                      "errorCode": "UNKNOWN_SOURCE"
+                    },
+                    "name": "fail_unknown_source",
+                    "dependsOn": []
+                  }
+                ]
+              },
+              "name": "sw_source",
+              "dependsOn": []
+            }
+          ]
+        },
+        "name": "fe_sources",
+        "dependsOn": [
+          {
+            "activity": "flt_enabled",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
