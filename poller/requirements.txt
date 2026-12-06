@@ -1,0 +1,3 @@
+azure-eventhub
+requests
+python-dotenv
