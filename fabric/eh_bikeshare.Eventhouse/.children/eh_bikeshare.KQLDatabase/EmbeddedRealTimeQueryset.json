@@ -1,0 +1,22 @@
+{
+  "queryset": {
+    "version": "1.0.0",
+    "dataSources": [
+      {
+        "id": "477e9075-24a2-449e-9d7b-91292e2798f9",
+        "clusterUri": "https://trd-0n1mpuv80gs1a4kdyv.z8.kusto.fabric.microsoft.com",
+        "type": "Fabric",
+        "databaseItemId": "636fb62a-849a-40f2-a91c-f60d2952ae06"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "b0fde4c3-8775-4fbb-8466-9736117e190a",
+        "content": "//***********************************************************************************************************\n// Here are two articles to help you get started with KQL:\n// KQL reference guide - https://aka.ms/KQLguide\n// SQL - KQL conversions - https://aka.ms/sqlcheatsheet\n//***********************************************************************************************************\n\n// Use \"take\" to view a sample number of records in the table and check the data.\nStationStatus\n| take 100\n\n// See how many records are in the table.\nStationStatus\n| count\n\n// This query returns the number of ingestions per hour in the given table.\nStationStatus\n| summarize IngestionCount = count() by bin(ingestion_time(), 1h)\n\n\n// .clear table StationStatus data\n\n// .create-or-alter function StationLookup() {\n//     external_table('dim_station')\n//     | where is_current and station_sk != -1\n//     | project station_id, short_name, name, lat, lon, capacity\n// }\n\n\n",
+        "title": "Tab",
+        "dataSourceId": "477e9075-24a2-449e-9d7b-91292e2798f9"
+      }
+    ],
+    "querysetType": "Embedded"
+  }
+}

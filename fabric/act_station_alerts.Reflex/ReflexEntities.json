@@ -1,0 +1,172 @@
+[
+  {
+    "uniqueIdentifier": "160ff910-666d-4f01-9890-07d2dcb74f3e",
+    "payload": {
+      "name": "rtd_station_ops",
+      "description": "Container Description",
+      "type": "kqlQueries"
+    },
+    "type": "container-v1"
+  },
+  {
+    "uniqueIdentifier": "49720a18-60f5-4066-b79c-eb6294cb66c7",
+    "payload": {
+      "name": "eh_bikeshare event",
+      "runSettings": {
+        "isStopped": false,
+        "executionIntervalInSeconds": 300
+      },
+      "query": {
+        "queryString": "let watch = dynamic([\"6879.04\", \"8048.04\", \"8799.01\"]);\nStationStatus\n| extend ts = unixtime_seconds_todatetime(last_reported)\n| where ts > ago(3h)\n| join kind=inner (StationLookup() | where short_name in (watch)) on station_id\n| summarize arg_max(ts, num_bikes_available, is_renting),\n            last_with_bikes = maxif(ts, num_bikes_available > 0) by station_id, name\n| where ts > ago(10m)\n| where num_bikes_available == 0 and is_renting == 1\n| extend minutes_empty = datetime_diff('minute', now(), coalesce(last_with_bikes, ago(3h)))\n| where minutes_empty > 15\n| project name, minutes_empty\n// let watch = dynamic([\"6879.04\", \"8048.04\", \"8799.01\"]);\n// StationStatus\n// | extend ts = unixtime_seconds_todatetime(last_reported)\n// | where ts > ago(3h)\n// | join kind=inner (StationLookup() | where short_name in (watch)) on station_id\n// | summarize arg_max(ts, num_bikes_available, is_renting),\n//             last_with_bikes = maxif(ts, num_bikes_available > 0) by station_id, name\n// | extend latest_age_min = datetime_diff('minute', now(), ts),\n//          minutes_empty = datetime_diff('minute', now(), coalesce(last_with_bikes, ago(3h)))\n// | project name, num_bikes_available, is_renting, latest_age_min, last_with_bikes, minutes_empty"
+      },
+      "eventhouseItem": {
+        "itemId": "2952ae06-f60d-a91c-40f2-849a636fb62a",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "itemType": "KustoDatabase"
+      },
+      "queryParameters": [],
+      "metadata": {
+        "workspaceId": "ee78f271-8f3f-487d-87e6-1673ddff62cf",
+        "dashboardId": "910b5458-5b86-47e9-a310-3c027dfc5ddd",
+        "visualId": "395cc62c-c72a-4a5a-b164-cbdcc97a8c9d"
+      },
+      "parentContainer": {
+        "targetUniqueIdentifier": "160ff910-666d-4f01-9890-07d2dcb74f3e"
+      }
+    },
+    "type": "kqlSource-v1"
+  },
+  {
+    "uniqueIdentifier": "f0827821-9b0c-4344-beae-e09719e65e70",
+    "payload": {
+      "name": "eh_bikeshare event",
+      "parentContainer": {
+        "targetUniqueIdentifier": "160ff910-666d-4f01-9890-07d2dcb74f3e"
+      },
+      "definition": {
+        "type": "Event",
+        "instance": "{\"steps\":[{\"id\":\"5cba9aeb-a565-41a3-8442-4054d393e410\",\"name\":\"SourceEventStep\",\"rows\":[{\"arguments\":[{\"name\":\"entityId\",\"type\":\"string\",\"value\":\"49720a18-60f5-4066-b79c-eb6294cb66c7\"}],\"kind\":\"SourceReference\",\"name\":\"SourceSelector\"}]}],\"templateId\":\"SourceEvent\",\"templateVersion\":\"1.3.1\"}"
+      }
+    },
+    "type": "timeSeriesView-v1"
+  },
+  {
+    "uniqueIdentifier": "d3401b81-baa1-4d9c-80db-724813d454fc",
+    "payload": {
+      "name": "name",
+      "parentContainer": {
+        "targetUniqueIdentifier": "160ff910-666d-4f01-9890-07d2dcb74f3e"
+      },
+      "definition": {
+        "type": "Object"
+      }
+    },
+    "type": "timeSeriesView-v1"
+  },
+  {
+    "uniqueIdentifier": "ec7293d7-55ab-49d5-afac-7daf07a8ef7f",
+    "payload": {
+      "name": "name",
+      "parentObject": {
+        "targetUniqueIdentifier": "d3401b81-baa1-4d9c-80db-724813d454fc"
+      },
+      "parentContainer": {
+        "targetUniqueIdentifier": "160ff910-666d-4f01-9890-07d2dcb74f3e"
+      },
+      "definition": {
+        "type": "Attribute",
+        "instance": "{\"steps\":[{\"id\":\"c3d812f5-ad64-4a50-9475-2a0d7a75b50b\",\"name\":\"IdPartStep\",\"rows\":[{\"arguments\":[{\"name\":\"op\",\"type\":\"string\",\"value\":\"Text\"},{\"name\":\"format\",\"type\":\"string\",\"value\":\"\"}],\"kind\":\"TypeAssertion\",\"name\":\"TypeAssertion\"}]}],\"templateId\":\"IdentityPartAttribute\",\"templateVersion\":\"1.3.1\"}"
+      }
+    },
+    "type": "timeSeriesView-v1"
+  },
+  {
+    "uniqueIdentifier": "75e66fea-3558-4c88-88d6-7665c1c13cf7",
+    "payload": {
+      "name": "name",
+      "parentObject": {
+        "targetUniqueIdentifier": "d3401b81-baa1-4d9c-80db-724813d454fc"
+      },
+      "parentContainer": {
+        "targetUniqueIdentifier": "160ff910-666d-4f01-9890-07d2dcb74f3e"
+      },
+      "definition": {
+        "type": "Attribute",
+        "instance": "{\"steps\":[{\"id\":\"e458ee81-ca85-4c86-91a6-5c8593a186e3\",\"name\":\"IdStructureStep\",\"rows\":[{\"arguments\":[{\"arguments\":[{\"name\":\"entityId\",\"type\":\"string\",\"value\":\"ec7293d7-55ab-49d5-afac-7daf07a8ef7f\"}],\"kind\":\"AttributeReference\",\"name\":\"idPart\",\"type\":\"complex\"}],\"kind\":\"IdPart\",\"name\":\"IdPart\"}]}],\"templateId\":\"IdentityTupleAttribute\",\"templateVersion\":\"1.3.1\"}"
+      }
+    },
+    "type": "timeSeriesView-v1"
+  },
+  {
+    "uniqueIdentifier": "b4902553-86ac-45e4-a68e-7cdd0afe5073",
+    "payload": {
+      "name": "eh_bikeshare event",
+      "parentObject": {
+        "targetUniqueIdentifier": "d3401b81-baa1-4d9c-80db-724813d454fc"
+      },
+      "parentContainer": {
+        "targetUniqueIdentifier": "160ff910-666d-4f01-9890-07d2dcb74f3e"
+      },
+      "definition": {
+        "type": "Event",
+        "instance": "{\"steps\":[{\"id\":\"cc26ee6e-b717-4e07-a8cc-1317be8f90ef\",\"name\":\"SplitEventStep\",\"rows\":[{\"arguments\":[{\"arguments\":[{\"name\":\"entityId\",\"type\":\"string\",\"value\":\"f0827821-9b0c-4344-beae-e09719e65e70\"}],\"kind\":\"EventReference\",\"name\":\"event\",\"type\":\"complex\"}],\"kind\":\"Event\",\"name\":\"EventSelector\"},{\"arguments\":[{\"name\":\"fieldName\",\"type\":\"string\",\"value\":\"name\"},{\"arguments\":[{\"name\":\"entityId\",\"type\":\"string\",\"value\":\"ec7293d7-55ab-49d5-afac-7daf07a8ef7f\"}],\"kind\":\"AttributeReference\",\"name\":\"idPart\",\"type\":\"complex\"}],\"kind\":\"FieldIdMapping\",\"name\":\"FieldIdMapping\"},{\"arguments\":[{\"name\":\"isAuthoritative\",\"type\":\"boolean\",\"value\":true}],\"kind\":\"EventOptions\",\"name\":\"SplitEventOptions\"}]}],\"templateId\":\"SplitEvent\",\"templateVersion\":\"1.3.1\"}"
+      }
+    },
+    "type": "timeSeriesView-v1"
+  },
+  {
+    "uniqueIdentifier": "cb16f50d-b1f0-4423-97bb-526fe3eea8f6",
+    "payload": {
+      "name": "minutes_empty",
+      "parentObject": {
+        "targetUniqueIdentifier": "d3401b81-baa1-4d9c-80db-724813d454fc"
+      },
+      "parentContainer": {
+        "targetUniqueIdentifier": "160ff910-666d-4f01-9890-07d2dcb74f3e"
+      },
+      "definition": {
+        "type": "Attribute",
+        "instance": "{\"steps\":[{\"id\":\"5333b649-55e2-42ed-b96d-217296d85792\",\"name\":\"EventSelectStep\",\"rows\":[{\"arguments\":[{\"arguments\":[{\"name\":\"entityId\",\"type\":\"string\",\"value\":\"b4902553-86ac-45e4-a68e-7cdd0afe5073\"}],\"kind\":\"EventReference\",\"name\":\"event\",\"type\":\"complex\"}],\"kind\":\"Event\",\"name\":\"EventSelector\"},{\"arguments\":[{\"name\":\"fieldName\",\"type\":\"string\",\"value\":\"minutes_empty\"}],\"kind\":\"EventField\",\"name\":\"EventFieldSelector\"}]},{\"id\":\"84d76ae7-2756-4bc8-afee-5278006d2f9a\",\"name\":\"EventComputeStep\",\"rows\":[{\"arguments\":[{\"name\":\"op\",\"type\":\"string\",\"value\":\"Text\"},{\"name\":\"format\",\"type\":\"string\",\"value\":\"\"}],\"kind\":\"TypeAssertion\",\"name\":\"TypeAssertion\"}]}],\"templateId\":\"BasicEventAttribute\",\"templateVersion\":\"1.3.1\"}"
+      }
+    },
+    "type": "timeSeriesView-v1"
+  },
+  {
+    "uniqueIdentifier": "2686ac6a-9767-4915-8a23-be0769af4e6c",
+    "payload": {
+      "name": "name",
+      "parentObject": {
+        "targetUniqueIdentifier": "d3401b81-baa1-4d9c-80db-724813d454fc"
+      },
+      "parentContainer": {
+        "targetUniqueIdentifier": "160ff910-666d-4f01-9890-07d2dcb74f3e"
+      },
+      "definition": {
+        "type": "Attribute",
+        "instance": "{\"steps\":[{\"id\":\"a8616f82-c425-404b-a9f2-602b33d12507\",\"name\":\"EventSelectStep\",\"rows\":[{\"arguments\":[{\"arguments\":[{\"name\":\"entityId\",\"type\":\"string\",\"value\":\"b4902553-86ac-45e4-a68e-7cdd0afe5073\"}],\"kind\":\"EventReference\",\"name\":\"event\",\"type\":\"complex\"}],\"kind\":\"Event\",\"name\":\"EventSelector\"},{\"arguments\":[{\"name\":\"fieldName\",\"type\":\"string\",\"value\":\"name\"}],\"kind\":\"EventField\",\"name\":\"EventFieldSelector\"}]},{\"id\":\"9b889a11-0bf9-4a62-a889-82a66a269877\",\"name\":\"EventComputeStep\",\"rows\":[{\"arguments\":[{\"name\":\"op\",\"type\":\"string\",\"value\":\"Text\"},{\"name\":\"format\",\"type\":\"string\",\"value\":\"\"}],\"kind\":\"TypeAssertion\",\"name\":\"TypeAssertion\"}]}],\"templateId\":\"BasicEventAttribute\",\"templateVersion\":\"1.3.1\"}"
+      }
+    },
+    "type": "timeSeriesView-v1"
+  },
+  {
+    "uniqueIdentifier": "c67f4e92-3f0e-4ec5-a2ab-29d1ca4930e7",
+    "payload": {
+      "name": "Watch station empty > 15 min",
+      "parentObject": {
+        "targetUniqueIdentifier": "d3401b81-baa1-4d9c-80db-724813d454fc"
+      },
+      "parentContainer": {
+        "targetUniqueIdentifier": "160ff910-666d-4f01-9890-07d2dcb74f3e"
+      },
+      "definition": {
+        "type": "Rule",
+        "instance": "{\"templateId\":\"AttributeTrigger\",\"templateVersion\":\"1.3.1\",\"steps\":[{\"name\":\"ScalarSelectStep\",\"id\":\"da724e44-127e-4527-a4c4-e190cb5328b3\",\"rows\":[{\"name\":\"AttributeSelector\",\"kind\":\"Attribute\",\"arguments\":[{\"kind\":\"AttributeReference\",\"type\":\"complex\",\"arguments\":[{\"name\":\"entityId\",\"type\":\"string\",\"value\":\"cb16f50d-b1f0-4423-97bb-526fe3eea8f6\"}],\"name\":\"attribute\"}]}]},{\"name\":\"ScalarDetectStep\",\"id\":\"84c5223f-7815-4585-ab42-54ce146997bb\",\"rows\":[{\"name\":\"NumberValueCondition\",\"kind\":\"NumberValueCondition\",\"arguments\":[{\"name\":\"op\",\"type\":\"string\",\"value\":\"IsGreaterThan\"},{\"name\":\"threshold\",\"type\":\"number\",\"value\":15.0}]},{\"name\":\"OccurrenceOption\",\"kind\":\"EachTime\",\"arguments\":[]}]},{\"name\":\"ActStep\",\"id\":\"41dda22b-8c53-44d5-9b3f-ac2638cb22ee\",\"rows\":[{\"name\":\"EmailBinding\",\"kind\":\"EmailMessage\",\"arguments\":[{\"name\":\"messageLocale\",\"type\":\"string\",\"value\":\"en-us\"},{\"name\":\"sentTo\",\"type\":\"array\",\"values\":[{\"type\":\"string\",\"value\":\"jian@winnipegitgroup.onmicrosoft.com\"}]},{\"name\":\"copyTo\",\"type\":\"array\",\"values\":[]},{\"name\":\"bCCTo\",\"type\":\"array\",\"values\":[]},{\"name\":\"subject\",\"type\":\"array\",\"values\":[{\"type\":\"string\",\"value\":\"Activator alert Watch station empty > 15 min\"}]},{\"name\":\"headline\",\"type\":\"array\",\"values\":[{\"type\":\"string\",\"value\":\"The condition for 'Watch station empty > 15 min' has been met\"}]},{\"name\":\"optionalMessage\",\"type\":\"array\",\"values\":[{\"type\":\"string\",\"value\":\"\"}]},{\"name\":\"additionalInformation\",\"type\":\"array\",\"values\":[]}]}]}]}",
+        "settings": {
+          "shouldRun": true,
+          "shouldApplyRuleOnUpdate": true
+        }
+      }
+    },
+    "type": "timeSeriesView-v1"
+  }
+]

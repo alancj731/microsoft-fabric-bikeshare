@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "KQLDatabase",
+    "displayName": "eh_bikeshare",
+    "description": "eh_bikeshare"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2952ae06-f60d-a91c-40f2-849a636fb62a"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "KQLDashboard",
+    "displayName": "rtd_station_ops",
+    "description": "rtd_station_ops"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "7dfc5ddd-3c02-a310-47e9-5b86910b5458"
+  }
+}

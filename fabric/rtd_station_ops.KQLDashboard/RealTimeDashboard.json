@@ -1,0 +1,232 @@
+{
+  "schema_version": 93,
+  "flavor": "RTDashboard_Regular",
+  "changeDetection": {
+    "kind": "liveUpdates",
+    "minRefreshRate": "30s",
+    "fallbackRefreshRate": "1m",
+    "minRefreshRate_V2": "30s",
+    "minRefreshRate_V3": "30s"
+  },
+  "tiles": [
+    {
+      "id": "8e00f904-58f4-4c6c-a07c-b11a08a26a90",
+      "title": " Empty stations now",
+      "visualType": "map",
+      "pageId": "e4d40d0d-07bf-4497-8297-4bf3c59f5296",
+      "layout": {
+        "x": 2,
+        "y": 0,
+        "width": 10,
+        "height": 9
+      },
+      "queryRef": {
+        "kind": "query",
+        "queryId": "f8fd195a-f4aa-40d5-a812-49e0652844a5"
+      },
+      "visualOptions": {
+        "map__latitudeColumn": null,
+        "map__longitudeColumn": null,
+        "map__labelColumn": "name",
+        "map__sizeColumn": null,
+        "map__sizeDisabled": true,
+        "map__geoType": "infer",
+        "map__geoPointColumn": null
+      }
+    },
+    {
+      "id": "8798aac2-2bb8-433d-af7d-88c9ff48c655",
+      "title": "Bikes Available for 24 Hours",
+      "visualType": "line",
+      "pageId": "e4d40d0d-07bf-4497-8297-4bf3c59f5296",
+      "layout": {
+        "x": 2,
+        "y": 9,
+        "width": 10,
+        "height": 9
+      },
+      "queryRef": {
+        "kind": "query",
+        "queryId": "6eb4427c-5e47-4e2d-a6f9-6c1367c27f83"
+      },
+      "visualOptions": {
+        "multipleYAxes": {
+          "base": {
+            "id": "-1",
+            "label": "Bikes Available",
+            "columns": [],
+            "yAxisMaximumValue": null,
+            "yAxisMinimumValue": 20000,
+            "yAxisScale": "linear",
+            "horizontalLines": []
+          },
+          "additional": [],
+          "showMultiplePanels": false
+        },
+        "seriesColors": {},
+        "hideLegend": true,
+        "legendLocation": "bottom",
+        "xColumnTitle": "Time",
+        "xColumn": "t",
+        "yColumns": [
+          "bikes_available"
+        ],
+        "seriesColumns": null,
+        "xAxisScale": "linear",
+        "verticalLine": "",
+        "crossFilterDisabled": false,
+        "drillthroughDisabled": false,
+        "forceAxisTicks": false,
+        "crossFilter": [],
+        "showDataLabels": true,
+        "drillthrough": []
+      }
+    },
+    {
+      "id": "0158b72a-00f8-4889-b782-2e5bc659f50b",
+      "title": "Top 10 stations by minutes empty (today, NYC)",
+      "visualType": "bar",
+      "pageId": "e4d40d0d-07bf-4497-8297-4bf3c59f5296",
+      "layout": {
+        "x": 12,
+        "y": 0,
+        "width": 10,
+        "height": 9
+      },
+      "queryRef": {
+        "kind": "query",
+        "queryId": "7d0e82a8-99c0-4db6-bf6c-18f1ff545dac"
+      },
+      "visualOptions": {
+        "multipleYAxes": {
+          "base": {
+            "id": "-1",
+            "label": "Empty Minutes",
+            "columns": [],
+            "yAxisMaximumValue": null,
+            "yAxisMinimumValue": null,
+            "yAxisScale": "linear",
+            "horizontalLines": []
+          },
+          "additional": [],
+          "showMultiplePanels": false
+        },
+        "seriesColors": {},
+        "hideLegend": true,
+        "legendLocation": "bottom",
+        "xColumnTitle": "Station Name",
+        "xColumn": null,
+        "yColumns": null,
+        "seriesColumns": null,
+        "xAxisScale": "linear",
+        "verticalLine": "",
+        "crossFilterDisabled": false,
+        "drillthroughDisabled": false,
+        "forceAxisTicks": false,
+        "crossFilter": [],
+        "drillthrough": []
+      }
+    },
+    {
+      "id": "395cc62c-c72a-4a5a-b164-cbdcc97a8c9d",
+      "title": "Watch list: empty > 15 min",
+      "visualType": "table",
+      "pageId": "e4d40d0d-07bf-4497-8297-4bf3c59f5296",
+      "layout": {
+        "x": 12,
+        "y": 9,
+        "width": 10,
+        "height": 9
+      },
+      "queryRef": {
+        "kind": "query",
+        "queryId": "4710f9c1-b881-450d-86e5-69e4d8114584"
+      },
+      "visualOptions": {
+        "table__enableRenderLinks": true,
+        "colorRulesDisabled": true,
+        "crossFilter": [],
+        "crossFilterDisabled": false,
+        "drillthroughDisabled": false,
+        "drillthrough": [],
+        "table__renderLinks": [],
+        "colorRules": []
+      }
+    }
+  ],
+  "baseQueries": [],
+  "parameters": [
+    {
+      "kind": "duration",
+      "id": "ece0540f-8cdd-4ee0-88e4-cecd31961c12",
+      "displayName": "Time range",
+      "description": "",
+      "beginVariableName": "_startTime",
+      "endVariableName": "_endTime",
+      "defaultValue": {
+        "kind": "dynamic",
+        "count": 1,
+        "unit": "hours"
+      },
+      "showOnPages": {
+        "kind": "all"
+      }
+    }
+  ],
+  "dataSources": [
+    {
+      "kind": "kusto-trident",
+      "clusterUri": "",
+      "name": "eh_bikeshare",
+      "databaseArtifactId": "636fb62a-849a-40f2-a91c-f60d2952ae06",
+      "database": "2952ae06-f60d-a91c-40f2-849a636fb62a",
+      "workspace": "00000000-0000-0000-0000-000000000000",
+      "id": "93b27539-f6dc-4ff9-a946-9371c90b1391"
+    }
+  ],
+  "pages": [
+    {
+      "name": "Page 1",
+      "id": "e4d40d0d-07bf-4497-8297-4bf3c59f5296"
+    }
+  ],
+  "queries": [
+    {
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "93b27539-f6dc-4ff9-a946-9371c90b1391"
+      },
+      "text": "StationStatus\n| summarize arg_max(last_reported, *) by station_id\n| where num_bikes_available == 0 and is_renting == 1\n| join kind=inner StationLookup() on station_id\n| project name, short_name, lat, lon, num_docks_available,\n          reported = unixtime_seconds_todatetime(last_reported)",
+      "id": "f8fd195a-f4aa-40d5-a812-49e0652844a5",
+      "usedVariables": []
+    },
+    {
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "93b27539-f6dc-4ff9-a946-9371c90b1391"
+      },
+      "text": "StationStatus\n| extend ts = unixtime_seconds_todatetime(last_reported)\n| where ts > ago(24h)\n| summarize arg_max(ts, num_bikes_available) by station_id, t = bin(ts, 5m)\n| summarize bikes_available = sum(num_bikes_available), stations = count() by t\n| where stations > 1000          // only buckets where the poller was running\n| project t, bikes_available\n| order by t asc",
+      "id": "6eb4427c-5e47-4e2d-a6f9-6c1367c27f83",
+      "usedVariables": []
+    },
+    {
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "93b27539-f6dc-4ff9-a946-9371c90b1391"
+      },
+      "text": "let nyc_today = datetime_local_to_utc(startofday(datetime_utc_to_local(now(), 'America/New_York')), 'America/New_York');\n// minutes per hour in which the poller was running\nlet coverage = StationStatus\n    | extend polled = unixtime_seconds_todatetime(feed_last_updated)\n    | where polled >= nyc_today\n    | summarize observed_min = dcount(bin(polled, 1m)) by hour = bin(polled, 1h);\nStationStatusHourly\n| where hour >= nyc_today\n| join kind=inner coverage on hour\n| summarize minutes_empty = round(sum(samples_empty * 1.0 / samples * observed_min), 0),\n            observed_min = sum(observed_min) by station_id\n| top 10 by minutes_empty\n| join kind=inner StationLookup() on station_id\n| project name, minutes_empty\n| order by minutes_empty desc",
+      "id": "7d0e82a8-99c0-4db6-bf6c-18f1ff545dac",
+      "usedVariables": []
+    },
+    {
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "93b27539-f6dc-4ff9-a946-9371c90b1391"
+      },
+      "text": "let watch = dynamic([\"6879.04\", \"8048.04\", \"8799.01\"]);\nStationStatus\n| extend ts = unixtime_seconds_todatetime(last_reported)\n| where ts > ago(3h)\n| join kind=inner (StationLookup() | where short_name in (watch)) on station_id\n| summarize arg_max(ts, num_bikes_available, is_renting),\n            last_with_bikes = maxif(ts, num_bikes_available > 0) by station_id, name\n| where ts > ago(10m)\n| where num_bikes_available == 0 and is_renting == 1\n| extend minutes_empty = datetime_diff('minute', now(), coalesce(last_with_bikes, ago(3h)))\n| where minutes_empty > 15\n| project name, minutes_empty\n\n\n// let watch = dynamic([\"6879.04\", \"8048.04\", \"8799.01\"]);\n// StationStatus\n// | extend ts = unixtime_seconds_todatetime(last_reported)\n// | where ts > ago(3h)\n// | join kind=inner (StationLookup() | where short_name in (watch)) on station_id\n// | summarize arg_max(ts, num_bikes_available, is_renting),\n//             last_with_bikes = maxif(ts, num_bikes_available > 0) by station_id, name\n// | extend latest_age_min = datetime_diff('minute', now(), ts),\n//          minutes_empty = datetime_diff('minute', now(), coalesce(last_with_bikes, ago(3h)))\n// | project name, num_bikes_available, is_renting, latest_age_min, last_with_bikes, minutes_empty",
+      "id": "4710f9c1-b881-450d-86e5-69e4d8114584",
+      "usedVariables": []
+    }
+  ],
+  "embeddedApps": []
+}

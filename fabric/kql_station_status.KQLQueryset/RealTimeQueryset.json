@@ -1,0 +1,22 @@
+{
+  "queryset": {
+    "version": "1.0.0",
+    "dataSources": [
+      {
+        "id": "13c78c13-7565-4e31-ad64-fcc3e6263321",
+        "clusterUri": "",
+        "type": "Fabric",
+        "databaseItemId": "2952ae06-f60d-a91c-40f2-849a636fb62a"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "d8b9bafe-e811-4618-b5c2-9d3acafad3f0",
+        "content": "//***********************************************************************************************************\n// Here are two articles to help you get started with KQL:\n// KQL reference guide - https://aka.ms/KQLguide\n// SQL - KQL conversions - https://aka.ms/sqlcheatsheet\n//***********************************************************************************************************\n\n// Stations empty right now\nStationStatus\n| summarize arg_max(last_reported, *) by station_id\n| where num_bikes_available == 0 and is_renting == 1\n| project station_id, num_docks_available, reported = unixtime_seconds_todatetime(last_reported)\n\n// Availability anomalies per station, last 7 days, 15-minute buckets\nStationStatus\n| extend ts = unixtime_seconds_todatetime(last_reported)\n| where ts > ago(7d)\n| make-series avg_bikes = avg(num_bikes_available) default = 0\n    on ts from ago(7d) to now() step 15m by station_id\n| extend anomalies = series_decompose_anomalies(avg_bikes, 1.5)\n| mv-expand ts to typeof(datetime), avg_bikes to typeof(double), anomalies to typeof(int)\n| where anomalies != 0\n\n\n// .create materialized-view with (backfill=true) StationStatusHourly on table StationStatus\n// {\n//     StationStatus\n//     | extend ts = unixtime_seconds_todatetime(last_reported)\n//     | summarize avg_bikes = avg(num_bikes_available),\n//                 min_bikes = min(num_bikes_available),\n//                 avg_docks = avg(num_docks_available),\n//                 samples_empty = countif(num_bikes_available == 0),\n//                 samples = count()\n//       by station_id, hour = bin(ts, 1h)\n// }\n\n\n// .show materialized-view StationStatusHourly\n// | project Name, IsHealthy, MaterializedTo\n",
+        "title": "Tab",
+        "dataSourceId": "13c78c13-7565-4e31-ad64-fcc3e6263321"
+      }
+    ],
+    "querysetType": "Standalone"
+  }
+}

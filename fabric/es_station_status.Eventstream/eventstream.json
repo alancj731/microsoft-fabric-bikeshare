@@ -1,0 +1,58 @@
+{
+  "sources": [
+    {
+      "id": "b002020d-48e4-4dbf-876f-e49ab5ff97ac",
+      "name": "poller",
+      "type": "CustomEndpoint",
+      "properties": {}
+    }
+  ],
+  "destinations": [
+    {
+      "id": "5ee7112f-6591-4f66-9000-001e235be6a8",
+      "name": "Eventhouse",
+      "type": "Eventhouse",
+      "properties": {
+        "dataIngestionMode": "ProcessedIngestion",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "itemId": "2952ae06-f60d-a91c-40f2-849a636fb62a",
+        "databaseName": "eh_bikeshare",
+        "tableName": "StationStatus",
+        "inputSerialization": {
+          "type": "Json",
+          "properties": {
+            "encoding": "UTF8"
+          }
+        }
+      },
+      "inputNodes": [
+        {
+          "name": "es_station_status-stream"
+        }
+      ],
+      "inputSchemas": [
+        {
+          "name": "es_station_status-stream",
+          "schema": {
+            "columns": []
+          }
+        }
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "id": "e876c28d-ed21-4161-9672-4776da8a2708",
+      "name": "es_station_status-stream",
+      "type": "DefaultStream",
+      "properties": {},
+      "inputNodes": [
+        {
+          "name": "poller"
+        }
+      ]
+    }
+  ],
+  "operators": [],
+  "compatibilityLevel": "1.1"
+}
