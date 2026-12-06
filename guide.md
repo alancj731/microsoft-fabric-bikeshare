@@ -421,60 +421,71 @@ log_run(pipeline_run_id, "nb_20_silver_trips", "citibike_trips", "Succeeded",
 
 ### 3.3 SCD Type 2 `dim_station` — notebook `nb_31_gold_dim_station`
 
+Source: `notebooks/nb_31_gold_dim_station.py`. It replays the snapshots in
+`lh_silver.station_snapshot` **one date at a time, in order** (a missed day loses no change),
+with one Delta `MERGE` per snapshot date `d`:
+
+| Case | Action |
+|---|---|
+| new station | insert a version, `valid_from = d` |
+| tracked attribute changed | close the current version (`valid_to = d`) and insert a new one from `d` |
+| unchanged | only `last_seen_date = d` |
+| station gone from the feed | close the current version (`valid_to = d`) |
+
+The core of the merge — a changed station needs two actions (close + insert), so it is staged
+twice: keyed on `station_id` (matches → close) and with a NULL key (never matches → insert):
+
 ```python
-from delta.tables import DeltaTable
-from pyspark.sql import functions as F
+changed = (src.alias("s").join(current.alias("t"), "station_id")
+              .filter("s.attr_hash <> t.attr_hash").select("s.*"))
+staged = (src.withColumn("merge_key", F.col("station_id"))
+             .unionByName(changed.withColumn("merge_key", F.lit(None).cast("string"))))
 
-attrs = ["short_name", "name", "lat", "lon", "capacity", "region_id"]
-latest = spark.sql("SELECT max(snapshot_date) FROM lh_silver.station_snapshot").first()[0]
-src = (spark.table("lh_silver.station_snapshot").filter(F.col("snapshot_date") == latest)
-       .withColumn("attr_hash", F.sha2(F.concat_ws("||", *[F.col(c).cast("string") for c in attrs]), 256)))
-
-def new_version_cols(df):
-    return (df.withColumn("station_sk",
-                          F.sha2(F.concat_ws("|", "station_id", F.current_timestamp().cast("string")), 256))
-              .withColumn("valid_from", F.current_timestamp())
-              .withColumn("valid_to", F.lit("9999-12-31").cast("timestamp"))
-              .withColumn("is_current", F.lit(True)))
-
-if not spark.catalog.tableExists("lh_gold.dim_station"):
-    new_version_cols(src).write.saveAsTable("lh_gold.dim_station")
-else:
-    tgt = DeltaTable.forName(spark, "lh_gold.dim_station")
-    current = tgt.toDF().filter("is_current")
-
-    changed = (src.alias("s").join(current.alias("t"), "station_id")
-                  .filter("s.attr_hash <> t.attr_hash").select("s.*"))
-
-    # Rows keyed on station_id expire the old version; NULL-keyed rows insert the new version
-    staged = (src.withColumn("merge_key", F.col("station_id"))
-                 .unionByName(changed.withColumn("merge_key", F.lit(None).cast("string"))))
-    staged = new_version_cols(staged)
-
-    insert_cols = {c: f"s.{c}" for c in
-                   ["station_sk", "station_id", *attrs, "attr_hash",
-                    "valid_from", "valid_to", "is_current"]}
-
-    (tgt.alias("t")
-        .merge(staged.alias("s"), "t.station_id = s.merge_key AND t.is_current = true")
-        .whenMatchedUpdate(condition="t.attr_hash <> s.attr_hash",
-                           set={"is_current": "false", "valid_to": "current_timestamp()"})
-        .whenNotMatchedInsert(values=insert_cols)
-        .execute())
+(tgt.alias("t")
+    .merge(staged.alias("s"), "t.station_id = s.merge_key AND t.is_current AND t.station_sk <> -1")
+    .whenMatchedUpdate(condition="t.attr_hash <> s.attr_hash",           # changed → close
+                       set={"is_current": "false", "valid_to": "s.snapshot_date"})
+    .whenMatchedUpdate(set={"last_seen_date": "s.snapshot_date"})        # unchanged
+    .whenNotMatchedInsert(values=insert_values)                         # new / new version
+    .whenNotMatchedBySourceUpdate(condition="t.is_current AND t.station_sk <> -1",
+                                  set={"is_current": "false",           # gone from feed
+                                       "valid_to": f"date'{d}'"})
+    .execute())
 ```
 
-- [ ] Add an **"unknown"** member (`station_sk = '-1'`) for trips whose station is not in GBFS
-      (stations retired before your snapshots began).
+Design choices:
+
+- **Tracked attributes:** `short_name`, `name`, `lat`, `lon`, `capacity`, `region_id`, compared via
+  `attr_hash`; `lat`/`lon` are rounded to 5 decimals (~1 m) so GPS jitter does not create versions.
+- **Validity in dates, half-open:** `valid_from <= date < valid_to`; the current version has
+  `valid_to = 9999-12-31`. The very first load starts at `1900-01-01`, so trips older than the
+  first snapshot still find a station.
+- **`station_sk`** = `xxhash64(station_id, valid_from)`: a stable integer (Power BI prefers integer
+  keys), identical on every rebuild.
+- **Unknown member** `station_sk = -1` for trips whose station is not in GBFS.
+- **Invariants checked every run** (fails if broken): one current version per station, unique
+  `station_sk`, `valid_from < valid_to`.
+- `full_reload = True` rebuilds the history from all snapshots.
+
 - [ ] Test it: manually change one station's capacity in a snapshot, re-run, confirm two rows
       for that station with correct `valid_from`/`valid_to`.
 
 ### 3.4 `fact_trip` — notebook `nb_32_gold_fact_trip`
 
-- Join `lh_silver.trips` to `dim_station` on `short_name = start_station_id` **and**
-  `started_at BETWEEN valid_from AND valid_to` (point-in-time lookup), same for end station;
-  `coalesce(..., '-1')` for unknown.
-- `weather_hour_key = date_format(date_trunc('hour', started_at), 'yyyyMMddHH')`.
-- Write incrementally by month with `replaceWhere` on a `trip_month` partition.
+Source: `notebooks/nb_32_gold_fact_trip.py`.
+
+- Point-in-time station lookup: join `lh_silver.trips` to `dim_station` on
+  `short_name = start_station_id` **and** `valid_from <= trip_date < valid_to` (half-open, so a
+  trip on the day of a change matches exactly one version); same for the end station;
+  `coalesce(..., -1)` for unknown. `dim_station` is broadcast, so trips are not shuffled.
+- `start_date_key` / `end_date_key` = `yyyyMMdd`, `start_time_key` / `end_time_key` = hour,
+  `weather_hour_key = date_format(date_trunc('hour', started_at), 'yyyyMMddHH')`.
+- Written by month with `replaceWhere` on the `trip_month` partition (= the silver
+  `_source_month`); parameters `reprocess_months` and `full_reload` (use after rebuilding
+  `dim_station`).
+- Fails if a month's fact row count differs from silver (a `short_name` shared by several
+  stations would multiply trips), and prints NULL foreign-key counts and the share of trips with
+  an unknown station.
 
 ### 3.5 Performance tuning (record before/after!)
 
