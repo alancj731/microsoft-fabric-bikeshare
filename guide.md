@@ -334,55 +334,51 @@ def apply_rules(df: DataFrame, rules: dict):
 
 ### 2.4 Notebook `nb_20_silver_trips`
 
-```python
-%run nb_00_common
-```
+> **Adding notebooks:** new notebooks are written in `notebooks/*.py`, built with
+> `python3 scripts/build_notebooks.py`, imported (**Import → Notebook → From this computer**,
+> `dist/notebooks/*.ipynb`), given `lh_bronze` as default lakehouse and committed from Source
+> control. From then on the `fabric/` copy is the source of truth. `%run` must be alone in its cell.
 
-```python
-from bikeshare.transforms import clean_trips
-from bikeshare.dq import apply_rules, TRIP_RULES
-from delta.tables import DeltaTable
+Source: `notebooks/nb_20_silver_trips.py`. Needs the `bikeshare` wheel (`env_bikeshare`).
 
-started = dt.datetime.utcnow()
-# Incremental: only months not yet in silver
-done = [r[0] for r in spark.sql(
-    "SELECT DISTINCT _source_month FROM lh_silver.trips").collect()] \
-    if spark.catalog.tableExists("lh_silver.trips") else []
-src = spark.table("lh_bronze.citibike_trips_raw").filter(~F.col("_source_month").isin(done))
+- Picks the `_source_month`s in bronze that are in neither `trips` nor `trips_quarantine`
+  (plus `reprocess_months`, e.g. `"2026-03,2026-04"`).
+- Per month: `clean_trips` (types, `duration_min`, `distance_km`, `trip_date`, de-duplicate
+  `ride_id`) → `apply_rules(TRIP_RULES)` → valid rows to `lh_silver.trips`, failed rows with
+  `_failed_rules` + `_quarantined_at` to `lh_silver.trips_quarantine`, per-rule counts to
+  `lh_silver.dq_metrics`.
+- All three tables are partitioned by `_source_month` and each month is **replaced**
+  (`write_partition` / `replaceWhere`), so re-runs never duplicate.
+- Counts come from the written tables (no recomputation); the run is logged with `audited(...)`
+  (rows in / out / quarantined, duplicates dropped in the message).
 
-valid, bad = apply_rules(clean_trips(src), TRIP_RULES)
-
-(valid.write.mode("append").partitionBy("_source_month")
-      .saveAsTable("lh_silver.trips"))
-(bad.withColumn("_quarantined_at", F.current_timestamp())
-    .write.mode("append").saveAsTable("lh_silver.trips_quarantine"))
-
-# DQ metrics per rule
-(bad.select("_source_month", F.explode("_failed_rules").alias("rule"))
-    .groupBy("_source_month", "rule").count()
-    .withColumn("measured_at", F.current_timestamp())
-    .write.mode("append").saveAsTable("lh_silver.dq_metrics"))
-
-log_run(pipeline_run_id, "nb_20_silver_trips", "citibike_trips", "Succeeded",
-        rows_in=src.count(), rows_out=valid.count(), rows_quarantined=bad.count(),
-        started_at=started)
-```
+Local run (optional): `PYTHONPATH=src` plus the `uv` command from `scripts/run_local.py`.
 
 ### 2.5 Other silver notebooks
 
-- [ ] `nb_21_silver_weather` — cast types, convert `time` to timestamp, de-duplicate on `time`
-      with `MERGE` into `lh_silver.weather_hourly`, add `weather_hour_key = yyyyMMddHH`,
-      derive `precip_category` (dry / light / moderate / heavy) and `temp_band`.
-- [ ] `nb_22_silver_holidays` — de-duplicate on `date`, keep `localName`, `name`, `global`, `types`.
-- [ ] `nb_23_silver_stations` — type the daily snapshots from `lh_bronze.station_information_raw`
-      (`station_id`, `short_name`, `name`, `lat`, `lon`, `capacity`, `region_id`) into
-      `lh_silver.station_snapshot`, one row per station per `snapshot_date`.
+- [ ] `nb_21_silver_weather` → `lh_silver.weather_hourly`: only bronze rows ingested since the
+      last run; renames/types the columns (`temp_c`, `precip_mm`, …; pandas `NaN` → `NULL`),
+      `weather_time` (NYC local), `weather_hour_key = yyyyMMddHH`, `precip_category`
+      (dry / light < 2.5 mm / moderate < 7.6 mm / heavy) and `temp_band`; de-duplicated on the
+      hour (latest ingest wins) and **MERGEd** on `weather_hour_key`. The DST fall-back hour
+      appears twice in the source and is kept once.
+- [ ] `nb_22_silver_holidays` → `lh_silver.holidays`: typed (`is_global`, `types` / `counties`
+      arrays), `applies_to_ny` (national or listed for `US-NY` — Nager.Date also returns other
+      states' holidays), one row per date (other names on that date in `other_names`); rebuilt
+      in full.
+- [ ] `nb_23_silver_stations` → `lh_silver.station_snapshot`: typed daily snapshots (`station_id`,
+      `short_name`, `name`, `lat`, `lon`, `capacity`, `region_id`, …), one row per station per
+      `snapshot_date`; processes the latest snapshot in silver again plus newer ones.
 
 > **Station ID gotcha:** the trip files' `start_station_id` (e.g. `5329.03`) generally matches
 > GBFS **`short_name`**, not GBFS `station_id` (a UUID). Verify on a sample before building joins.
 
-**Done when:** silver row count + quarantine row count = bronze row count for each month, and
-`dq_metrics` shows counts per rule.
+To see whether a silver notebook has anything to do, compare the newest bronze vs. silver
+`_ingested_at` (weather, holidays) or `snapshot_date` (stations); all three print
+"up to date" when there is nothing new.
+
+**Done when:** per month, silver + quarantine = bronze − duplicates dropped (logged in
+`etl_run_log.message`), and `dq_metrics` shows counts per rule.
 
 ---
 
@@ -408,16 +404,28 @@ log_run(pipeline_run_id, "nb_20_silver_trips", "citibike_trips", "Succeeded",
 | Table | Grain | Key columns |
 |---|---|---|
 | `fact_trip` | one trip | `ride_id`, `start_date_key`, `end_date_key`, `start_time_key`, `start_station_sk`, `end_station_sk`, `weather_hour_key`, `rideable_type`, `member_type`, `duration_min`, `distance_km` |
-| `fact_station_status_hourly` | station × hour | `date_key`, `time_key`, `station_sk`, `avg_bikes`, `min_bikes`, `avg_docks`, `minutes_empty`, `minutes_full` |
+| `fact_station_status_hourly` | station × hour (UTC hour; NYC-local keys) | `date_key`, `time_key`, `station_sk`, `station_id`, `hour_utc`, `avg_bikes`, `min_bikes`, `avg_docks`, `samples`, `observed_min`, `minutes_empty`, `minutes_full` |
 | `dim_date` | day | `date_key` (yyyyMMdd), date, year, quarter, month, week, weekday, `is_weekend`, `is_holiday`, `holiday_name` |
 | `dim_time` | hour | `time_key` (0–23), hour label, `day_part` (night/AM peak/midday/PM peak/evening) |
 | `dim_station` | station version (SCD2) | `station_sk`, `station_id`, `short_name`, name, lat, lon, capacity, borough, `valid_from`, `valid_to`, `is_current` |
 | `dim_weather_hour` | hour | `weather_hour_key`, temp, apparent temp, precip, `precip_category`, `temp_band`, wind |
 
-### 3.2 `dim_date` and `dim_time`
+### 3.2 `dim_date` and `dim_time` — notebook `nb_30_gold_dims`
 
-- [ ] Notebook `nb_30_gold_dims`: generate dates with `F.sequence(start, end, interval 1 day)`
-      covering trip history + 1 year ahead; left-join silver holidays for `is_holiday`.
+Source: `notebooks/nb_30_gold_dims.py`. Both tables are small and rebuilt in full each run.
+
+- `dim_date`: `F.sequence(start, end, interval 1 day)` from **1 Jan of the first trip year** to
+  **31 Dec of next year** (`years_ahead` parameter) — whole years without gaps, as Power BI's
+  *Mark as date table* requires; the run fails if a day is missing. Columns: `date_key`
+  (yyyyMMdd), date, year, quarter, month / month name, `year_month(_key)`, ISO week,
+  `day_of_week` (1 = Monday), day name, `is_weekend`, `week_start`, `month_start`,
+  `holiday_name`, `is_holiday`, `is_workday`. Holidays are left-joined from `lh_silver.holidays`
+  **where `applies_to_ny`** (national or New York).
+- `dim_time`: 24 rows, `time_key` 0–23, `hour_label` ("08:00"), `hour_12_label` ("8 AM"),
+  `day_part` (Night 0–5, AM peak 6–9, Midday 10–15, PM peak 16–19, Evening 20–23) with
+  `day_part_sort` for ordering, `is_peak`.
+- Holidays exist only from `holidays_start_year` (`nb_01_setup_config`); lower it too if you load
+  older trips.
 
 ### 3.3 SCD Type 2 `dim_station` — notebook `nb_31_gold_dim_station`
 
@@ -489,16 +497,73 @@ Source: `notebooks/nb_32_gold_fact_trip.py`.
 
 ### 3.5 Performance tuning (record before/after!)
 
+Lakehouses created with **schemas** need three-part names (`lh_gold.dbo.fact_trip`); in a
+`%%sql` cell keep `%%sql` on the first line and one statement per cell if a cell with two fails.
+
 ```sql
--- Run in a notebook %%sql cell
-OPTIMIZE lh_gold.fact_trip ZORDER BY (start_station_sk, start_date_key);
-VACUUM lh_gold.fact_trip RETAIN 168 HOURS;
+%%sql
+OPTIMIZE lh_gold.dbo.fact_trip ZORDER BY (start_station_sk, start_date_key)
 ```
 
-- [ ] Ensure V-Order is on for gold writes (`spark.conf.set("spark.sql.parquet.vorder.default", "true")`
-      — check the current config name in Fabric docs for your runtime).
+```sql
+%%sql
+VACUUM lh_gold.dbo.fact_trip RETAIN 168 HOURS
+```
+
+- `OPTIMIZE` compacts small files per partition into ~1 GB files (check `numFilesRemoved` /
+  `numFilesAdded`, or `DESCRIBE DETAIL` before/after); `ZORDER BY` co-locates rows with similar
+  station and date so filters on those columns skip files. Fabric also accepts
+  `… ZORDER BY (…) VORDER` to rewrite existing files with V-Order.
+- `VACUUM` deletes files no longer referenced by the current version and older than 7 days
+  (also the time-travel limit). Right after the first `OPTIMIZE` it deletes nothing — add
+  `DRY RUN` to preview.
+- [ ] V-Order for gold writes: `nb_32` sets `spark.sql.parquet.vorder.default = true` for its
+      session (newer runtimes: `spark.sql.parquet.vorder.enabled`). To apply it to every notebook,
+      add the property to `env_bikeshare` → **Spark properties** and publish.
 - [ ] Time a typical report query (e.g. trips by station by month) on the SQL analytics endpoint
       before and after `OPTIMIZE`; put the numbers in the README.
+
+### 3.6 Checks (one `%%sql` cell each)
+
+```sql
+-- fact row count = silver valid row count, per month
+SELECT coalesce(s.month, f.month) AS month, s.n AS silver_trips, f.n AS fact_trips,
+       CASE WHEN s.n = f.n THEN 'OK' ELSE 'MISMATCH' END AS check
+FROM (SELECT _source_month AS month, count(*) n FROM lh_silver.dbo.trips GROUP BY 1) s
+FULL OUTER JOIN (SELECT trip_month AS month, count(*) n FROM lh_gold.dbo.fact_trip GROUP BY 1) f
+  ON s.month = f.month
+ORDER BY month
+```
+
+```sql
+-- foreign keys that are NULL or point to no dimension row (expect 0;
+-- weather_hour_key may miss the newest hours — the weather archive lags ~6 days)
+SELECT 'null fk' AS check, count(*) AS n FROM lh_gold.dbo.fact_trip
+ WHERE start_date_key IS NULL OR end_date_key IS NULL OR start_time_key IS NULL
+    OR start_station_sk IS NULL OR end_station_sk IS NULL OR weather_hour_key IS NULL
+UNION ALL SELECT 'orphan start_date_key', count(*) FROM lh_gold.dbo.fact_trip f
+  LEFT ANTI JOIN lh_gold.dbo.dim_date d ON f.start_date_key = d.date_key
+UNION ALL SELECT 'orphan start_station_sk', count(*) FROM lh_gold.dbo.fact_trip f
+  LEFT ANTI JOIN lh_gold.dbo.dim_station s ON f.start_station_sk = s.station_sk
+UNION ALL SELECT 'orphan weather_hour_key', count(*) FROM lh_gold.dbo.fact_trip f
+  LEFT ANTI JOIN lh_silver.dbo.weather_hourly w ON f.weather_hour_key = w.weather_hour_key
+```
+
+```sql
+-- SCD2 invariants (expect 0 each; nb_31 also fails the run if any is broken)
+SELECT 'stations with >1 current version' AS rule, count(*) AS violations FROM (
+  SELECT station_id FROM lh_gold.dbo.dim_station WHERE is_current GROUP BY 1 HAVING count(*) > 1)
+UNION ALL SELECT 'duplicate station_sk', count(*) FROM (
+  SELECT station_sk FROM lh_gold.dbo.dim_station GROUP BY 1 HAVING count(*) > 1)
+UNION ALL SELECT 'valid_from >= valid_to', count(*) FROM lh_gold.dbo.dim_station WHERE valid_from >= valid_to
+UNION ALL SELECT 'overlapping versions', count(*) FROM lh_gold.dbo.dim_station a
+  JOIN lh_gold.dbo.dim_station b ON a.station_id = b.station_id AND a.station_sk < b.station_sk
+   AND a.valid_from < b.valid_to AND b.valid_from < a.valid_to
+```
+
+For the manual SCD2 test (3.3), append a copy of the latest snapshot dated +1 day with one
+capacity changed, run `nb_31`, check the two versions, then **delete the fake snapshot and run
+`nb_31` and `nb_32` with `full_reload = True`**.
 
 **Done when:** `fact_trip` row count = silver valid row count, no NULL foreign keys, SCD2 test passes.
 
@@ -511,50 +576,94 @@ VACUUM lh_gold.fact_trip RETAIN 168 HOURS;
 
 ### 4.1 Eventhouse & Eventstream
 
-- [ ] Create Eventhouse `eh_bikeshare` (creates a KQL database of the same name).
-- [ ] Create Eventstream `es_station_status`:
-      - Source: **Custom endpoint** → copy the *Event Hub* connection string (keep it secret).
-      - Destination: Eventhouse `eh_bikeshare`, new table `StationStatus`, JSON format.
+- [ ] **+ New item → Eventhouse** `eh_bikeshare` (creates a KQL database of the same name).
+      In its settings keep **Minimum consumption / Always-On off**, so it pauses when idle.
+- [ ] **+ New item → Eventstream** `es_station_status`:
+      - Source: **Use custom endpoint** → source name `poller`; leave **Schema association**
+        unchecked (the table schema comes from the JSON).
+      - Destination: **Eventhouse** → ingestion mode **Event processing before ingestion**
+        (cannot be changed later) → workspace `bikeshare-dev`, Eventhouse and KQL database
+        `eh_bikeshare`, table **Create new** → `StationStatus` (case-sensitive), format **JSON**.
+      - The destination must be **connected** to the stream on the canvas (drag from the stream box
+        to the destination box), otherwise it shows *"This operation is missing an input to work"*
+        and **Save** stays disabled.
+      - **Publish**.
+- [ ] Copy the connection string: click the `poller` source → **Details → Event Hub → SAS Key
+      Authentication → Connection string–primary key** (copy icon). It must start with
+      `Endpoint=sb://` and end with `;EntityPath=<event hub name>`. Do **not** click the
+      regenerate (↻) icons — they invalidate the key everywhere it is used.
+- [ ] `cp poller/.env.example poller/.env` and paste it as `EVENTSTREAM_CONN_STR=...`
+      (one line, no quotes). `poller/.env` is git-ignored — never commit it.
 
-### 4.2 Local poller (`poller/poller.py`)
+### 4.2 Poller (`poller/poller.py`)
 
-```python
-import json, os, time, requests
-from azure.eventhub import EventHubProducerClient, EventData
-from dotenv import load_dotenv
+The poller pulls the public GBFS `station_status` feed (~2,500 stations, refreshed every ~60 s;
+URL resolved from `gbfs.json`) and pushes the records to the Eventstream custom endpoint over the
+Event Hubs protocol (`azure-eventhub` library — no Azure subscription needed).
 
-load_dotenv()
-CONN = os.environ["EVENTSTREAM_CONN_STR"]
-FEED = os.environ.get("GBFS_STATUS_URL")   # take station_status URL from gbfs.json
+It sends **only new reports**: a station is sent when its `last_reported` changed since the
+previous poll. About 30% of each poll is an exact repeat of the previous one (measured); sending
+those would waste capacity and inflate per-hour sample counts. State is in memory, so the first
+poll of every run sends all stations once.
 
-producer = EventHubProducerClient.from_connection_string(CONN)
-
-def send(records):
-    batch = producer.create_batch()
-    for r in records:
-        ev = EventData(json.dumps(r))
-        try:
-            batch.add(ev)
-        except ValueError:                 # batch full → send and start a new one
-            producer.send_batch(batch)
-            batch = producer.create_batch()
-            batch.add(ev)
-    producer.send_batch(batch)
-
-while True:
-    data = requests.get(FEED, timeout=30).json()
-    feed_ts = data["last_updated"]
-    stations = data["data"]["stations"]
-    send([{**s, "feed_last_updated": feed_ts} for s in stations])
-    print(f"sent {len(stations)} station records @ {feed_ts}")
-    time.sleep(max(60, data.get("ttl", 60)))
+```bash
+pip install -r poller/requirements.txt          # azure-eventhub, requests, python-dotenv
+python poller/poller.py --dry-run --max-polls 2  # no Fabric needed: print what would be sent
+python poller/poller.py --max-polls 1            # one real poll → ~2,520 events
+python poller/poller.py --minutes 60             # stream for an hour (Ctrl+C stops early)
 ```
 
-`poller/requirements.txt`: `azure-eventhub`, `requests`, `python-dotenv`.
-Put `EVENTSTREAM_CONN_STR=...` in `poller/.env` — **never commit it** (`.env` is in `.gitignore`).
+Options: `--minutes` / env `RUN_MINUTES` (stop after N minutes), `--max-polls`, `--dry-run`.
+A failed poll (network blip) is logged and retried next cycle; SIGTERM / Ctrl+C close the
+connection cleanly.
 
 > Nested fields (e.g. `vehicle_types_available`) — either flatten in the poller or keep as
 > `dynamic` in KQL and `mv-expand` when needed.
+
+### 4.2b Run the poller on demand from GCP (Cloud Run job, optional)
+
+A **Cloud Run job** runs the container until `RUN_MINUTES` is reached and stops — you pay only
+while it streams. `poller/Dockerfile` builds the image.
+
+```bash
+PROJECT=<gcp-project>; REGION=us-east1
+PROJECT_NUMBER=$(gcloud projects describe $PROJECT --format='value(projectNumber)')
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
+
+# connection string → Secret Manager (read from .env, never typed or printed)
+grep '^EVENTSTREAM_CONN_STR=' poller/.env | cut -d= -f2- | tr -d '\n' | \
+  gcloud secrets create eventstream-conn --data-file=-
+gcloud secrets add-iam-policy-binding eventstream-conn \
+  --member=serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com \
+  --role=roles/secretmanager.secretAccessor
+
+# build locally and push (avoids Cloud Build permissions — see note below)
+gcloud artifacts repositories create cloud-run-source-deploy --repository-format=docker --location=$REGION
+IMG=$REGION-docker.pkg.dev/$PROJECT/cloud-run-source-deploy/bikeshare-poller:v1
+podman build -t $IMG poller/            # or docker build
+gcloud auth print-access-token | podman login -u oauth2accesstoken --password-stdin $REGION-docker.pkg.dev
+podman push $IMG
+
+gcloud run jobs deploy bikeshare-poller --region $REGION --image $IMG \
+  --set-secrets EVENTSTREAM_CONN_STR=eventstream-conn:latest --set-env-vars RUN_MINUTES=60 \
+  --task-timeout 75m --max-retries 0 --cpu 1 --memory 512Mi
+```
+
+Run / stop:
+
+```bash
+gcloud run jobs execute bikeshare-poller --region $REGION                                    # 60 min
+gcloud run jobs execute bikeshare-poller --region $REGION --update-env-vars RUN_MINUTES=180  # this run: 3 h
+gcloud run jobs executions cancel <execution-name> --region $REGION                          # stop early
+```
+
+To update: build and push a new tag, then `gcloud run jobs update bikeshare-poller --image <new tag>`.
+A new connection string: `gcloud secrets versions add eventstream-conn --data-file=-`.
+
+> **`--source` deploys on new projects:** `gcloud run jobs deploy --source poller/` fails with
+> *"…-compute@developer.gserviceaccount.com does not have storage.objects.get access"* because
+> Cloud Build runs as the default compute service account. Either build locally as above, or grant
+> that account `roles/cloudbuild.builds.builder` on the project (a project-wide permission change).
 
 ### 4.3 KQL queries (KQL Queryset `kql_station_status`)
 
@@ -578,10 +687,11 @@ StationStatus
 | where anomalies != 0
 ```
 
-- [ ] Create a **materialized view** for hourly rollups:
+- [ ] Create a **materialized view** for hourly rollups — early, so it collects history
+      (`backfill=true` also summarises rows already in the table):
 
 ```kusto
-.create materialized-view StationStatusHourly on table StationStatus
+.create materialized-view with (backfill=true) StationStatusHourly on table StationStatus
 {
     StationStatus
     | extend ts = unixtime_seconds_todatetime(last_reported)
@@ -596,18 +706,135 @@ StationStatus
 
 ### 4.4 Dashboard & alerts
 
-- [ ] **Real-Time Dashboard** `rtd_station_ops`: tiles for empty stations (map, lat/lon from a
-      station lookup), bikes available over time, top 10 stations by minutes empty today.
-- [ ] **Activator**: from the Eventstream or dashboard tile, alert when a station in your
-      "watch list" has `num_bikes_available == 0` for > 15 minutes → email/Teams.
+**Station lookup in KQL.** `StationStatus` has no names or coordinates; they come from
+`lh_gold.dim_station` through a OneLake shortcut (no copy):
 
-### 4.5 Bring real-time data into gold (lambda merge)
+- [ ] KQL database `eh_bikeshare` → **+ New → OneLake shortcut** → `lh_gold` → Tables → dbo →
+      `dim_station`. Then, in a query window connected to the database:
 
-- [ ] Turn on **OneLake availability** for the `StationStatusHourly` view/table in the KQL DB.
-- [ ] In `lh_gold`, create a **shortcut** to it.
-- [ ] Notebook `nb_33_gold_fact_station_status` builds `fact_station_status_hourly` from the
-      shortcut, mapping `station_id` → current `station_sk` and computing `minutes_empty`
-      (`samples_empty / samples * 60`).
+```kusto
+.create-or-alter function StationLookup() {
+    external_table('dim_station')
+    | where is_current and station_sk != -1
+    | project station_id, short_name, name, lat, lon, capacity
+}
+```
+
+**Real-Time Dashboard** `rtd_station_ops` (**+ New item → Real-Time Dashboard**, data source
+`eh_bikeshare`; each tile: **Add visual** → type → query → **Run** → **Apply**):
+
+- [ ] *Empty stations now* — **Map** (latitude/longitude = `lat`/`lon`, label `name`, one colour):
+
+```kusto
+StationStatus
+| summarize arg_max(last_reported, *) by station_id
+| where num_bikes_available == 0 and is_renting == 1
+| join kind=inner StationLookup() on station_id
+| project name, short_name, lat, lon, num_docks_available,
+          reported = unixtime_seconds_todatetime(last_reported)
+```
+
+- [ ] *Bikes available (24h)* — **Line chart** (X `t`, Y `bikes_available`, data labels off). Only
+      5-minute buckets in which the poller was running are kept: the first poll of a run also sends
+      stations whose last report is hours old, which otherwise draw a near-zero line across the day.
+
+```kusto
+StationStatus
+| extend ts = unixtime_seconds_todatetime(last_reported)
+| where ts > ago(24h)
+| summarize arg_max(ts, num_bikes_available) by station_id, t = bin(ts, 5m)
+| summarize bikes_available = sum(num_bikes_available), stations = count() by t
+| where stations > 1000          // only buckets where the poller was running
+| project t, bikes_available
+| order by t asc
+```
+
+- [ ] *Top 10 stations by minutes empty (today, NYC)* — **Bar chart** (X `name`, Y
+      `minutes_empty`). Minutes are weighted by the minutes the poller actually ran in each hour
+      (`observed_min`); `samples_empty / samples * 60` would count a 30-minute run — and a stale
+      report from an earlier hour — as full hours. Many stations tie after a short run.
+
+```kusto
+let nyc_today = datetime_local_to_utc(startofday(datetime_utc_to_local(now(), 'America/New_York')), 'America/New_York');
+let coverage = StationStatus
+    | extend polled = unixtime_seconds_todatetime(feed_last_updated)
+    | where polled >= nyc_today
+    | summarize observed_min = dcount(bin(polled, 1m)) by hour = bin(polled, 1h);
+StationStatusHourly
+| where hour >= nyc_today
+| join kind=inner coverage on hour
+| summarize minutes_empty = round(sum(samples_empty * 1.0 / samples * observed_min), 0) by station_id
+| top 10 by minutes_empty
+| join kind=inner StationLookup() on station_id
+| project name, minutes_empty
+| order by minutes_empty desc
+```
+
+- [ ] **Manage → Auto refresh** on (default 1 minute); **Save**.
+
+**Activator alert** — a watch-list tile (*Watch list: empty > 15 min*, **Table**) plus a rule on it:
+
+```kusto
+let watch = dynamic(["<short_name>", "<short_name>", "<short_name>"]);
+StationStatus
+| extend ts = unixtime_seconds_todatetime(last_reported)
+| where ts > ago(3h)
+| join kind=inner (StationLookup() | where short_name in (watch)) on station_id
+| summarize arg_max(ts, num_bikes_available, is_renting),
+            last_with_bikes = maxif(ts, num_bikes_available > 0) by station_id, name
+| where ts > ago(10m)                                   // only while fresh data arrives
+| where num_bikes_available == 0 and is_renting == 1
+| extend minutes_empty = datetime_diff('minute', now(), coalesce(last_with_bikes, ago(3h)))
+| where minutes_empty > 15
+| project name, minutes_empty
+```
+
+- [ ] Select the tile → **Add alert**: run query every 5 minutes; check *On each event when*,
+      grouping field `name`, `minutes_empty` *is greater than* 15; action email or Teams
+      (headline/notes with the `name` / `minutes_empty` tags); save to a new Activator item
+      `act_station_alerts`.
+- [ ] Test: put stations that are empty right now in the watch list and run the poller — a
+      message arrives within ~5–10 minutes. With *Every time the condition is met* it repeats every
+      5 minutes per station; use *Becomes greater than* to alert once per crossing.
+- [ ] **Stop the rule** in `act_station_alerts` between demos — it re-runs its query every 5
+      minutes and uses capacity even when the poller is off (and then finds nothing, because of
+      the 10-minute freshness check).
+
+### 4.5 Bring real-time data into gold (lambda merge) — notebook `nb_33_gold_fact_station_status`
+
+OneLake availability is used on the **raw `StationStatus` table** (materialized views may not
+offer it), and the hourly fact is built in Spark — which also allows weighting by polled minutes
+and NYC-local keys.
+
+- [ ] KQL database → table `StationStatus` → turn on **OneLake availability**. Only data ingested
+      afterwards is mirrored, in batches (minutes to hours of delay).
+- [ ] `lh_gold` → Tables → dbo → **⋯ → New shortcut → Microsoft OneLake** → `eh_bikeshare` →
+      Tables → `StationStatus` (if it gets another name, set the notebook's `source_table`).
+- [ ] Notebook `nb_33_gold_fact_station_status` (source: `notebooks/nb_33_gold_fact_station_status.py`)
+      → `lh_gold.fact_station_status_hourly`, grain **station × UTC hour**:
+      - drops retired-station placeholders (`last_reported` ≈ 1970) and duplicate reports
+        (`station_id` + `last_reported`, resent after each poller restart);
+      - `observed_min` = distinct minutes of the hour in which the poller polled
+        (`feed_last_updated`); hours nobody polled get no row;
+      - `avg_bikes`, `min_bikes`, `avg_docks`, `samples`, `samples_empty`, `samples_full`,
+        `minutes_empty` / `minutes_full` = `samples_empty|full / samples * observed_min`;
+      - `date_key` / `time_key` in **New York local time** (matching `dim_date`, `dim_time` and
+        trips); `station_sk` = the `dim_station` version valid on that date, `-1` if unknown;
+      - incremental: recomputes from 2 hours before the newest hour (late data) and replaces that
+        range; `full_reload = True` rebuilds; fails on duplicate station × hour rows.
+- [ ] Check:
+
+```sql
+%%sql
+SELECT date_key, time_key, count(*) AS stations, max(observed_min) AS observed_min,
+       sum(CASE WHEN station_sk = -1 THEN 1 ELSE 0 END) AS unknown_station,
+       round(sum(minutes_empty)) AS station_minutes_empty
+FROM lh_gold.dbo.fact_station_status_hourly
+GROUP BY 1, 2 ORDER BY 1 DESC, 2 DESC
+```
+
+> Two hourly summaries now exist: `StationStatusHourly` (KQL, for the live dashboard) and
+> `fact_station_status_hourly` (gold, for Power BI with trips and weather).
 
 > **Capacity tip:** run the poller only for demo windows (a few days to a couple of weeks), not
 > 24/7.
@@ -831,7 +1058,13 @@ and the README stands on its own.
 | Weather archive lag | Open-Meteo archive data trails real time by several days; the forecast API covers recent days if needed. |
 | Time zones | Trips are in local NYC time; request Open-Meteo with `timezone=America/New_York` so hourly keys line up. Watch DST hours. |
 | Direct Lake fallback | Some features (e.g. SQL-endpoint security, too-large tables for the capacity SKU) cause DirectQuery fallback; check with Performance analyzer. |
-| Secrets | Eventstream connection string and service principal secrets go in `.env` / GitHub secrets only. |
+| Secrets | Eventstream connection string and service principal secrets go in `poller/.env` (git-ignored), GCP Secret Manager or GitHub secrets only. |
+| Lakehouse schemas | With schemas on, tables are `lakehouse.dbo.table`. Two-part names in your own queries fail with `SCHEMA_NOT_FOUND` / `TABLE_OR_VIEW_NOT_FOUND` (the notebooks use `tbl()`, which handles it). |
+| `%run` | Must be the only thing in its cell; `%%sql` cells contain only SQL. |
+| Eventhouse wake-up | With always-on off, the first query or command after an idle period wakes the Eventhouse — it can take a minute or more. `.show operations` shows whether a slow command is still running. |
+| OneLake availability | Only data ingested after it is turned on is mirrored, in batches; a notebook reading the shortcut right after a poller run may not see the newest rows yet — run `nb_33` again later (it recomputes the last 2 hours). |
+| Activator | A rule keeps running its query on schedule even when the poller is off — stop it between demos. |
+| Duplicate stream rows | Each poller run sends every station once at start, so rows with the same `station_id` + `last_reported` can repeat across runs; `arg_max(last_reported, *)` queries are unaffected. Empty the table with `.clear table StationStatus data` (before creating the materialized view). |
 | Sharing | Viewing your own report is free; sharing with others needs Power BI Pro (or F64+). For a portfolio, screenshots + video + repo are usually enough. |
 
 ---
