@@ -925,13 +925,14 @@ Source: `notebooks/nb_34_gold_report_prep.py`.
       Set *Summarize by = None* on numeric attributes that are not amounts (`hour`, `capacity`,
       `weather_code`, `day_of_week`…).
 - [ ] Data categories: `dim_station[lat]` = Latitude, `dim_station[lon]` = Longitude.
-- [ ] Display folders for measures: *Trips*, *Stations*, *Weather*, *Ops*, *Health*.
 - [ ] Model settings: **Discourage implicit measures** = on (needed for calculation groups).
 - [ ] Commit: `sm_bikeshare.SemanticModel/` (TMDL) appears under `fabric/`.
 
 ### 5.2 Measures
 
-Create the measures on the table named in the comment (home table) and put them in the folder.
+Each `// ----` comment names the display folder and the **home table** (the table the measure is
+listed under; it does not change the result). To add one: select the home table in the Data pane →
+**New measure** → paste one definition (one measure per formula bar).
 
 ```dax
 // ---- Trips (home: fact_trip) ----
@@ -985,7 +986,10 @@ Last Pipeline Run (UTC) = MAX ( etl_run_log[ended_at] )
 Last Trip Loaded = MAX ( fact_trip[started_at] )
 ```
 
-Formats: counts `#,0`; `%` measures percentage with 1 decimal; minutes `#,0`.
+- [ ] **Formats:** counts `#,0`; `%` measures percentage with 1 decimal; minutes `#,0`.
+- [ ] **Display folders:** select a measure (Ctrl+click for several) → Properties → **Display
+      folder** → type the folder name from its comment: *Trips*, *Stations*, *Weather*, *Ops*,
+      *Health* (`Trips\Time` makes a subfolder). Wrong table? Change **Home table** in Properties.
 
 > `Rain Impact %` compares trips per hour in wet vs dry hours. Wet hours are also more often at
 > night and in winter, so it overstates the effect; mention that on the page (or filter to the
