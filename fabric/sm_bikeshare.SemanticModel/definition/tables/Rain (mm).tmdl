@@ -1,0 +1,28 @@
+table 'Rain (mm)'
+	lineageTag: 24312564-e87f-452d-b662-fd27b329aa5f
+
+	measure 'Rain (mm) Value' = SELECTEDVALUE('Rain (mm)'[Rain (mm)], 0)
+		lineageTag: 1ea1ecf8-90b4-4110-bcd6-3a20b71491c3
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Rain (mm)'
+		lineageTag: 129ac005-fee2-47b1-801e-2e531d0ec714
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'Rain (mm)' = calculated
+		mode: import
+		source = GENERATESERIES(0, 20, 0.5)
+
+	annotation PBI_Id = 5d3d4d3bab714277a6c6e6cf6cbdf546
+

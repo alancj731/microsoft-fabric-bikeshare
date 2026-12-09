@@ -1,0 +1,12 @@
+role Region
+	modelPermission: read
+
+	tablePermission dim_region =
+			[region_id] IN
+			    CALCULATETABLE (
+			        VALUES ( rls_user_region[region_id] ),
+			        rls_user_region[user_upn] = LOWER ( USERPRINCIPALNAME () )
+			    )
+
+	annotation PBI_Id = 77ee3a8b7d394b5faac0c1e7317f02d7
+

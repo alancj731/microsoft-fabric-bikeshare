@@ -1,0 +1,51 @@
+table 'Breakdown by'
+	lineageTag: 029c5736-ff3d-490e-9a90-3053497f4de9
+
+	column 'Breakdown by'
+		lineageTag: 05429ac0-ac46-4081-b5d8-900978330bd9
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Breakdown by Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Breakdown by Fields'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Breakdown by Fields'
+		isHidden
+		lineageTag: ff842f4d-59b5-4b55-9696-cace540331a7
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Breakdown by Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Breakdown by Order'
+		isHidden
+		formatString: 0
+		lineageTag: da1a2adc-a96b-4d79-841d-0d1a0782717d
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Breakdown by' = calculated
+		mode: import
+		source =
+				{
+				    ("Bike Type", NAMEOF('fact_trip'[rideable_type]), 0),
+				    ("Member Type", NAMEOF('fact_trip'[member_type]), 1),
+				    ("Day Part", NAMEOF('dim_time'[day_part]), 2),
+				    ("Precipitation", NAMEOF('dim_weather_hour'[precip_category]), 3),
+				    ("Region", NAMEOF('dim_region'[region_name]), 4)
+				}
+
+	annotation PBI_Id = 4e587eefbce94023afc8660212d81847
+

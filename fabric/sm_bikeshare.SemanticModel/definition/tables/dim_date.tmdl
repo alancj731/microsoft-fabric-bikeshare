@@ -258,6 +258,18 @@ table dim_date
 
 		annotation PBI_FormatHint = {"isCustom":true}
 
+	measure 'Title Trips by Breakdown' =
+			
+			"Trips by " & LOWER ( SELECTEDVALUE ( 'Breakdown by'[Breakdown by], "category" ) )
+		displayFolder: Trips
+		lineageTag: 949dec2b-5792-41b8-869d-c847e2647a19
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
 	column date
 		dataType: dateTime
 		isKey
