@@ -270,6 +270,33 @@ table dim_date
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
+	measure 'Est. Demand Change % at Rain' =
+			
+			VAR Hours =
+			    FILTER (
+			        VALUES ( dim_weather_hour[weather_hour_key] ),
+			        NOT ISBLANK ( [Trips] )
+			            && NOT ISBLANK ( CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) ) )
+			    )
+			VAR N        = COUNTROWS ( Hours )
+			VAR TotalX   = SUMX ( Hours, CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) ) )
+			VAR TotalY   = SUMX ( Hours, [Trips] )
+			VAR TotalXY  = SUMX ( Hours, CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) ) * [Trips] )
+			VAR TotalXX  = SUMX ( Hours, CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) ) ^ 2 )
+			VAR Slope     = DIVIDE ( N * TotalXY - TotalX * TotalY, N * TotalXX - TotalX * TotalX )
+			VAR Intercept = DIVIDE ( TotalY - Slope * TotalX, N )
+			RETURN
+			    DIVIDE ( Slope * [Rain (mm) Value], Intercept )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Weather
+		lineageTag: e5983bb3-7a14-43bf-bbb4-9f7efd74070c
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
 	column date
 		dataType: dateTime
 		isKey
