@@ -407,8 +407,8 @@ To see whether a silver notebook has anything to do, compare the newest bronze v
 | `fact_station_status_hourly` | station × hour (UTC hour; NYC-local keys) | `date_key`, `time_key`, `station_sk`, `station_id`, `hour_utc`, `avg_bikes`, `min_bikes`, `avg_docks`, `samples`, `observed_min`, `minutes_empty`, `minutes_full` |
 | `dim_date` | day | `date_key` (yyyyMMdd), date, year, quarter, month, week, weekday, `is_weekend`, `is_holiday`, `holiday_name` |
 | `dim_time` | hour | `time_key` (0–23), hour label, `day_part` (night/AM peak/midday/PM peak/evening) |
-| `dim_station` | station version (SCD2) | `station_sk`, `station_id`, `short_name`, name, lat, lon, capacity, borough, `valid_from`, `valid_to`, `is_current` |
-| `dim_weather_hour` | hour | `weather_hour_key`, temp, apparent temp, precip, `precip_category`, `temp_band`, wind |
+| `dim_station` | station version (SCD2) | `station_sk`, `station_id`, `short_name`, name, lat, lon, capacity, `region_id`, `valid_from`, `valid_to`, `is_current` |
+| `dim_weather_hour` | hour | `weather_hour_key`, temp, apparent temp, precip, `precip_category`, `temp_band`, wind (built in Phase 5, `nb_34`) |
 
 ### 3.2 `dim_date` and `dim_time` — notebook `nb_30_gold_dims`
 
@@ -849,23 +849,92 @@ test condition, and `fact_station_status_hourly` has rows.
 **Goal:** a Direct Lake semantic model with advanced DAX and a polished 5-page report.
 **Effort:** 3–4 days
 
+**Direct Lake rules that shape this phase:**
+
+- A model created from `lh_gold` (Direct Lake on SQL endpoint) sees **only `lh_gold`**. Weather
+  lives in `lh_silver`, the run log in `lh_bronze`, so they are brought into gold first (5.0).
+- **No calculated columns** on Direct Lake tables. Sort keys and bands are computed in notebooks.
+  Calculation groups, field parameters and what-if parameters *are* allowed (they are calculated
+  tables that don't reference Direct Lake tables).
+- The model is edited in the browser (**Open data model**) or in **Power BI Desktop** (Windows only)
+  through *live edit*. Desktop is the easier tool for the calculation group, field parameter and
+  what-if parameter. With no Windows machine, edit the model's TMDL under
+  `fabric/sm_bikeshare.SemanticModel/` in Git and **Update** the workspace from Source control.
+
+### 5.0 Report-ready gold tables — notebook `nb_34_gold_report_prep`
+
+Source: `notebooks/nb_34_gold_report_prep.py`.
+
+| Table | Grain | Contents |
+|---|---|---|
+| `dim_weather_hour` | hour | `weather_hour_key` and the weather columns of `lh_silver.weather_hourly`, `precip_category` / `temp_band` (NULL → `unknown`), sort keys `precip_sort`, `temp_band_sort`, `is_wet` |
+| `dim_region` | GBFS region | `region_id`, `region_name` (from the GBFS `system_regions` feed, `Region <id>` if missing) |
+| `rls_user_region` | user × region | `user_upn` (lower case), `region_id`, from the `rls_map` parameter |
+
+> The guide's earlier "borough" idea does not work: GBFS has no borough, only `region_id`
+> (Citi Bike regions such as the NYC, Jersey City and Hoboken districts). RLS filters on region.
+
+- [ ] Build and import: `python3 scripts/build_notebooks.py`, then **Import → Notebook** →
+      `dist/notebooks/nb_34_gold_report_prep.ipynb`; default lakehouse `lh_bronze`; check the
+      Parameters tag on the second cell.
+- [ ] Run it once with `rls_map = '{}'`. Look at `dim_region`, then set
+      `rls_map = '{"<your UPN>": ["<one region_id>"]}'` and run it again. (A list with `"*"` means
+      all regions.)
+- [ ] `lh_gold` → Tables → dbo → **⋯ → New shortcut → Microsoft OneLake**:
+      - `lh_bronze` → Tables → dbo → `etl_run_log`
+      - `lh_silver` → Tables → dbo → `dq_metrics`
+- [ ] Commit the workspace (the notebook and the shortcuts go to Git).
+
 ### 5.1 Semantic model `sm_bikeshare`
 
-- [ ] From `lh_gold` → **New semantic model** (Direct Lake). Add all fact and dim tables.
-- [ ] Relationships:
-      - `fact_trip[start_date_key]` → `dim_date[date_key]` (active)
-      - `fact_trip[end_date_key]` → `dim_date[date_key]` (**inactive**, role-playing; use
-        `USERELATIONSHIP` in measures)
-      - `fact_trip[start_station_sk]` → `dim_station[station_sk]` (active), end station inactive
-      - `fact_trip[start_time_key]` → `dim_time`, `fact_trip[weather_hour_key]` → `dim_weather_hour`
-      - `fact_station_status_hourly` → `dim_date`, `dim_time`, `dim_station`
-- [ ] Mark `dim_date` as a **date table**. Hide all key columns. Set sort-by columns
-      (month name by month number, day_part by its order).
-- [ ] Create display folders: *Trips*, *Stations*, *Weather*, *Ops*.
+- [ ] `lh_gold` → **New semantic model** → name `sm_bikeshare`, workspace `bikeshare-dev`. Select:
+      `dim_date`, `dim_time`, `dim_station`, `dim_region`, `dim_weather_hour`, `fact_trip`,
+      `fact_station_status_hourly`, `etl_run_log`, `dq_metrics`, `rls_user_region`.
+      **Leave out `StationStatus`** (the raw stream shortcut; the real-time dashboard covers it).
+- [ ] Open the model (**Open data model** → Editing). Relationships, all **many-to-one, single
+      direction**, dimension filters fact:
+
+| From (many) | To (one) | Active |
+|---|---|---|
+| `fact_trip[start_date_key]` | `dim_date[date_key]` | yes |
+| `fact_trip[end_date_key]` | `dim_date[date_key]` | **no** (role-playing, `USERELATIONSHIP`) |
+| `fact_trip[start_time_key]` | `dim_time[time_key]` | yes |
+| `fact_trip[start_station_sk]` | `dim_station[station_sk]` | yes |
+| `fact_trip[end_station_sk]` | `dim_station[station_sk]` | **no** |
+| `fact_trip[weather_hour_key]` | `dim_weather_hour[weather_hour_key]` | yes |
+| `fact_station_status_hourly[date_key]` | `dim_date[date_key]` | yes |
+| `fact_station_status_hourly[time_key]` | `dim_time[time_key]` | yes |
+| `fact_station_status_hourly[station_sk]` | `dim_station[station_sk]` | yes |
+| `dim_station[region_id]` | `dim_region[region_id]` | yes |
+
+`etl_run_log`, `dq_metrics` and `rls_user_region` have no relationships.
+- [ ] `dim_date` → **Mark as date table** → column `date`.
+- [ ] **Sort by column**:
+
+| Column | Sort by |
+|---|---|
+| `dim_date[month_name]`, `dim_date[month_short]` | `dim_date[month]` |
+| `dim_date[year_month]` | `dim_date[year_month_key]` |
+| `dim_date[day_name]`, `dim_date[day_short]` | `dim_date[day_of_week]` |
+| `dim_time[hour_label]`, `dim_time[hour_12_label]` | `dim_time[time_key]` |
+| `dim_time[day_part]` | `dim_time[day_part_sort]` |
+| `dim_weather_hour[precip_category]` | `dim_weather_hour[precip_sort]` |
+| `dim_weather_hour[temp_band]` | `dim_weather_hour[temp_band_sort]` |
+
+- [ ] Hide every `*_key`, `*_sk` and sort column, `trip_month`, the whole `rls_user_region` table.
+      Set *Summarize by = None* on numeric attributes that are not amounts (`hour`, `capacity`,
+      `weather_code`, `day_of_week`…).
+- [ ] Data categories: `dim_station[lat]` = Latitude, `dim_station[lon]` = Longitude.
+- [ ] Display folders for measures: *Trips*, *Stations*, *Weather*, *Ops*, *Health*.
+- [ ] Model settings: **Discourage implicit measures** = on (needed for calculation groups).
+- [ ] Commit: `sm_bikeshare.SemanticModel/` (TMDL) appears under `fabric/`.
 
 ### 5.2 Measures
 
+Create the measures on the table named in the comment (home table) and put them in the folder.
+
 ```dax
+// ---- Trips (home: fact_trip) ----
 Trips = COUNTROWS ( fact_trip )
 
 Avg Duration (min) = AVERAGE ( fact_trip[duration_min] )
@@ -873,74 +942,166 @@ Avg Duration (min) = AVERAGE ( fact_trip[duration_min] )
 Total Distance (km) = SUM ( fact_trip[distance_km] )
 
 Member Share % =
-DIVIDE (
-    CALCULATE ( [Trips], fact_trip[member_type] = "member" ),
-    [Trips]
-)
+DIVIDE ( CALCULATE ( [Trips], fact_trip[member_type] = "member" ), [Trips] )
 
 Trips Ending (by end date) =
 CALCULATE ( [Trips], USERELATIONSHIP ( fact_trip[end_date_key], dim_date[date_key] ) )
 
-Rain Impact % =
-VAR Wet = CALCULATE ( [Trips], dim_weather_hour[precip_category] <> "dry" )
-VAR Dry = CALCULATE ( [Trips], dim_weather_hour[precip_category] = "dry" )
-VAR WetHours = CALCULATE ( DISTINCTCOUNT ( fact_trip[weather_hour_key] ), dim_weather_hour[precip_category] <> "dry" )
-VAR DryHours = CALCULATE ( DISTINCTCOUNT ( fact_trip[weather_hour_key] ), dim_weather_hour[precip_category] = "dry" )
-RETURN DIVIDE ( DIVIDE ( Wet, WetHours ), DIVIDE ( Dry, DryHours ) ) - 1
+// ---- Stations (home: fact_trip) ----
+Departures = [Trips]                       // by the active start-station relationship
 
+Arrivals =
+CALCULATE ( [Trips], USERELATIONSHIP ( fact_trip[end_station_sk], dim_station[station_sk] ) )
+
+Net Flow = [Arrivals] - [Departures]       // > 0: station fills up, < 0: runs empty
+
+// ---- Weather (home: dim_weather_hour) ----
+Avg Trips per Hour = DIVIDE ( [Trips], DISTINCTCOUNT ( fact_trip[weather_hour_key] ) )
+
+Rain Impact % =
+VAR WetRate = CALCULATE ( [Avg Trips per Hour], dim_weather_hour[is_wet] = TRUE () )
+VAR DryRate = CALCULATE ( [Avg Trips per Hour], dim_weather_hour[precip_category] = "dry" )
+RETURN DIVIDE ( WetRate, DryRate ) - 1
+
+// ---- Ops (home: fact_station_status_hourly) ----
 Station Empty Minutes = SUM ( fact_station_status_hourly[minutes_empty] )
 
-Net Flow =   // trips arriving minus departing, for rebalancing insight
-VAR Departures = [Trips]
-VAR Arrivals =
-    CALCULATE (
-        [Trips],
-        USERELATIONSHIP ( fact_trip[end_station_sk], dim_station[station_sk] )
-    )
-RETURN Arrivals - Departures
+Station Full Minutes = SUM ( fact_station_status_hourly[minutes_full] )
+
+% Time Empty =
+DIVIDE ( [Station Empty Minutes], SUM ( fact_station_status_hourly[observed_min] ) )
+
+Avg Bikes Available = AVERAGE ( fact_station_status_hourly[avg_bikes] )
+
+// ---- Health (home: etl_run_log) ----
+Runs = COUNTROWS ( etl_run_log )
+
+Failed Runs = CALCULATE ( [Runs], etl_run_log[status] = "Failed" )
+
+Rows Quarantined = SUM ( dq_metrics[count] )
+
+Last Pipeline Run (UTC) = MAX ( etl_run_log[ended_at] )
+
+Last Trip Loaded = MAX ( fact_trip[started_at] )
 ```
+
+Formats: counts `#,0`; `%` measures percentage with 1 decimal; minutes `#,0`.
+
+> `Rain Impact %` compares trips per hour in wet vs dry hours. Wet hours are also more often at
+> night and in winter, so it overstates the effect; mention that on the page (or filter to the
+> same months / day part to compare fairly).
 
 ### 5.3 Calculation group `Time Intelligence`
 
-Create in Power BI Desktop (Model view → Calculation group) or Tabular Editor:
+Model view → **Calculation group** (Desktop live edit, or the web model editor). Name the column
+`Time Calculation`. Items, in this order:
 
 | Item | Expression |
 |---|---|
-| Current | `SELECTEDMEASURE()` |
-| YTD | `CALCULATE ( SELECTEDMEASURE(), DATESYTD ( dim_date[date] ) )` |
-| PY | `CALCULATE ( SELECTEDMEASURE(), SAMEPERIODLASTYEAR ( dim_date[date] ) )` |
-| YoY % | `VAR PY = CALCULATE ( SELECTEDMEASURE(), SAMEPERIODLASTYEAR ( dim_date[date] ) ) RETURN DIVIDE ( SELECTEDMEASURE() - PY, PY )` |
-| Rolling 7D | `CALCULATE ( SELECTEDMEASURE(), DATESINPERIOD ( dim_date[date], MAX ( dim_date[date] ), -7, DAY ) )` |
+| Current | `SELECTEDMEASURE ()` |
+| YTD | `CALCULATE ( SELECTEDMEASURE (), DATESYTD ( dim_date[date] ) )` |
+| PY | `CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( dim_date[date] ) )` |
+| YoY % | `VAR PY = CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( dim_date[date] ) ) RETURN DIVIDE ( SELECTEDMEASURE () - PY, PY )` |
+| Rolling 7D | `CALCULATE ( SELECTEDMEASURE (), DATESINPERIOD ( dim_date[date], MAX ( dim_date[date] ), -7, DAY ) )` |
 
-Set a **format string expression** on *YoY %* so it shows as a percentage.
+- [ ] *YoY %* → **Dynamic format string** `"0.0%"`.
+- [ ] YoY % and PY need trips in two years; with only a few recent months, show *Rolling 7D* and
+      *YTD* first and add YoY once a year of history is loaded.
 
 ### 5.4 Other advanced features
 
-- [ ] **Field parameter** "Breakdown by": rideable type / member type / day part / precip category.
-- [ ] **What-if parameter** "Rain (mm)" + measure estimating demand change using a simple
-      regression slope computed in a gold table (or with `LINESTX` in DAX).
-- [ ] **Row-level security** role `Borough` filtering `dim_station[borough]` by a mapping table
-      (`USERPRINCIPALNAME()`), test with *View as role*.
-- [ ] **Dynamic titles** using `SELECTEDVALUE` of the field parameter.
+- [ ] **Field parameter** `Breakdown by` (Modeling → New parameter → Fields): `fact_trip[rideable_type]`,
+      `fact_trip[member_type]`, `dim_time[day_part]`, `dim_weather_hour[precip_category]`,
+      `dim_region[region_name]`.
+- [ ] **Dynamic title** (home: `fact_trip`, folder *Trips*):
+
+```dax
+Title Trips by Breakdown =
+"Trips by " & LOWER ( SELECTEDVALUE ( 'Breakdown by'[Breakdown by], "category" ) )
+```
+
+Use it in a visual's **Title → fx → Field value**.
+- [ ] **What-if parameter** `Rain (mm)` (Modeling → New parameter → Numeric range, 0 to 20,
+      increment 0.5, default 0) and a regression of trips per hour on rainfall with `LINESTX`
+      (home: `dim_weather_hour`, folder *Weather*):
+
+```dax
+Est. Demand Change % at Rain =
+VAR Hours =
+    FILTER (
+        ADDCOLUMNS (
+            VALUES ( dim_weather_hour[weather_hour_key] ),
+            "@trips", [Trips],
+            "@mm", CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) )
+        ),
+        NOT ISBLANK ( [@trips] ) && NOT ISBLANK ( [@mm] )
+    )
+VAR Fit = LINESTX ( Hours, [@trips], [@mm] )
+VAR Rain = 'Rain (mm)'[Rain (mm) Value]
+RETURN MAXX ( Fit, DIVIDE ( [Slope1] * Rain, [Intercept] ) )
+```
+
+- [ ] **Row-level security** role `Region` (Manage roles → `dim_region` → DAX editor):
+
+```dax
+[region_id] IN
+    CALCULATETABLE (
+        VALUES ( rls_user_region[region_id] ),
+        rls_user_region[user_upn] = LOWER ( USERPRINCIPALNAME () )
+    )
+```
+
+The filter flows `dim_region → dim_station → facts`. Trips at unknown stations
+(`station_sk = -1`, no region) are hidden under the role.
+Test in Desktop with **View as → Region + Other user**, or in the service with the model's
+**Security → ⋯ → Test as role**. Workspace Admins/Members/Contributors bypass RLS, so the
+role only restricts **Viewers** and people the report is shared with.
 
 ### 5.5 Report pages (`rpt_bikeshare`)
 
-1. **Executive overview** — KPI cards (Trips, YoY %, Avg duration, Member share), trend line
-   with the calculation group, member vs casual split.
-2. **Weather impact** — trips by temp band and precip category, scatter of hourly trips vs
-   temperature, Rain Impact % card, what-if slicer.
-3. **Stations & flows** — map of stations sized by trips, coloured by Net Flow; top stations
-   table; drill-through to a station detail page.
-4. **Live operations** — empty minutes by station/hour heatmap (`fact_station_status_hourly`),
-   link to the Real-Time Dashboard.
-5. **Data & pipeline health** — from `etl_run_log` and `dq_metrics`: runs per day, failures,
-   rows quarantined by rule, freshness ("last loaded month").
+Build the report on `sm_bikeshare` (in the service: model → **Create a report**; in Desktop:
+OneLake catalog → `sm_bikeshare` → **Connect**, then **Publish** to `bikeshare-dev`).
 
-Add: consistent theme JSON, bookmarks for "Members / Casual" toggle, tooltips pages, and
-mobile layout for page 1.
+1. **Executive overview**: KPI cards (Trips, Avg duration, Member share %, Rain Impact %), trips
+   trend by `dim_date[date]` with `Time Intelligence` as a slicer (Current / Rolling 7D / YTD),
+   member vs casual split, a bar chart by **Breakdown by** with the dynamic title.
+2. **Weather impact**: Avg Trips per Hour by `temp_band` and by `precip_category`; scatter of
+   `dim_weather_hour[temp_c]` (axis) vs Avg Trips per Hour with `weather_hour_key` as the detail
+   field; Rain Impact % card; `Rain (mm)` slider with the Est. Demand Change % card.
+3. **Stations & flows**: map (`lat`/`lon`, size = Trips, colour = Net Flow, diverging); top 20
+   stations by Departures / Arrivals / Net Flow; a **drill-through** page *Station detail*
+   (drill-through field `dim_station[name]`): trips by hour, Net Flow by day part, empty minutes.
+4. **Live operations**: matrix heatmap station × `dim_time[hour_label]` of `% Time Empty`
+   (conditional formatting), top stations by Station Empty Minutes, Avg Bikes Available trend,
+   a button/link to the Real-Time Dashboard `rtd_station_ops`.
+5. **Data & pipeline health**: runs per day by status (`etl_run_log[started_at]`), Failed Runs
+   card, latest run per notebook (table, Top N 1 by `ended_at`), Rows Quarantined by `rule` and
+   `_source_month` from `dq_metrics`, cards Last Pipeline Run and Last Trip Loaded.
 
-**Done when:** all pages work with slicers, RLS test passes, and report visuals load in Direct
-Lake mode (check that queries don't fall back to DirectQuery — use Performance analyzer).
+Finish:
+
+- [ ] **Theme**: View → Themes → Browse → `docs/powerbi/bikeshare-theme.json`.
+- [ ] **Bookmarks** "Members" / "Casual" / "All" (each with a `member_type` filter, *Data* only)
+      and two buttons to toggle them on page 1.
+- [ ] A **tooltip page** (Page information → Allow use as tooltip, canvas *Tooltip*) with trips by
+      hour; use it on the station map and on the trend line.
+- [ ] **Mobile layout** for page 1 (View → Mobile layout).
+- [ ] **Map visual**: the Azure Maps visual must be allowed by the tenant (Admin portal → Tenant
+      settings → *Use Azure Maps visual*); otherwise use the Filled/Shape map or a scatter of
+      lon/lat.
+- [ ] Commit: `rpt_bikeshare.Report/` appears under `fabric/`.
+
+**Checks:**
+
+- [ ] **Performance analyzer** on each page → the visuals' queries show **no DirectQuery** event
+      (Direct Lake did not fall back). In the service: model settings → *Direct Lake behavior* =
+      **Direct Lake only** makes a fallback fail visibly instead of silently.
+- [ ] Trips on page 1 (no filter) = `SELECT count(*) FROM lh_gold.dbo.fact_trip`.
+- [ ] `Departures` summed over all stations = `Arrivals` summed over all stations.
+- [ ] Test as role `Region` shows only that region's stations and trips.
+
+**Done when:** all pages work with slicers, the RLS test passes, and report visuals load in Direct
+Lake mode (no DirectQuery fallback in Performance analyzer).
 
 ---
 
@@ -952,7 +1113,7 @@ Lake mode (check that queries don't fall back to DirectQuery — use Performance
 - [ ] Pipeline `pl_daily_orchestrator`:
       1. Invoke `pl_ingest_master`
       2. Silver notebooks (trips, weather, holidays, stations) — parallel where independent
-      3. Gold notebooks (dims → dim_station SCD2 → facts)
+      3. Gold notebooks (dims → dim_station SCD2 → facts → `nb_34_gold_report_prep`)
       4. `OPTIMIZE` notebook (weekly — use an If Condition on `dayOfWeek(utcNow())`)
       5. Semantic model **refresh** activity (refreshes Direct Lake framing)
 - [ ] On failure paths → Teams/Outlook activity with `@pipeline().RunId` and the error message,
