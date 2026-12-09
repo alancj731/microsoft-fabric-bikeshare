@@ -3,6 +3,261 @@ table dim_date
 	sourceLineageTag: [dbo].[dim_date]
 	dataCategory: Time
 
+	measure Trips = COUNTROWS ( fact_trip )
+		formatString: #,0
+		displayFolder: Trips
+		lineageTag: 64fb04f4-5729-413e-ad0b-d457b4301064
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Avg Duration (min)' = AVERAGE ( fact_trip[duration_min] )
+		formatString: " #0.0"
+		displayFolder: Trips
+		lineageTag: 35d6f9ef-d773-454c-be60-bc5f2bd5ff4d
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Total Distance (km)' = SUM ( fact_trip[distance_km] )
+		formatString: "#,0 "
+		displayFolder: Trips
+		lineageTag: 07e476ef-1d2b-42f4-9c46-c80dd9842602
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Member Share %' =
+			
+			DIVIDE ( CALCULATE ( [Trips], fact_trip[member_type] = "member" ), [Trips] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Trips
+		lineageTag: f1154ce8-77dd-4d14-afde-91d365cbee25
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+	measure 'Trips Ending (by end date)' =
+			
+			CALCULATE ( [Trips], USERELATIONSHIP ( fact_trip[end_date_key], dim_date[date_key] ) )
+		formatString: #,0
+		displayFolder: Trips
+		lineageTag: fe08687b-4222-4452-a28d-30da21642977
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure Departures = [Trips]
+		formatString: " #,0"
+		displayFolder: Stations
+		lineageTag: ce28d5ae-5ab5-4121-889f-b123e98b2aa6
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		changedProperty = FormatStringDefinition
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure Arrivals =
+			
+			CALCULATE ( [Trips], USERELATIONSHIP ( fact_trip[end_station_sk], dim_station[station_sk] ) )
+		formatString: #,0
+		displayFolder: Stations
+		lineageTag: 38caab6a-fe84-4908-9536-04057165eafe
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Net Flow' = [Arrivals] - [Departures]
+		formatString: +#,0;-#0;0
+		displayFolder: Stations
+		lineageTag: 27322f7d-6345-4fcc-9478-97e9193e9a28
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Avg Trips per Hour' = DIVIDE ( [Trips], DISTINCTCOUNT ( fact_trip[weather_hour_key] ) )
+		formatString: " #0.0"
+		displayFolder: Weather
+		lineageTag: 5ab6bad7-4633-413c-a9f8-ffad729f2085
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Rain Impact %' =
+			
+			VAR WetRate = CALCULATE ( [Avg Trips per Hour], dim_weather_hour[is_wet] = TRUE () )
+			VAR DryRate = CALCULATE ( [Avg Trips per Hour], dim_weather_hour[precip_category] = "dry" )
+			RETURN DIVIDE ( WetRate, DryRate ) - 1
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Weather
+		lineageTag: 372c02c0-e930-495e-8254-0a2e1b8b756f
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+	measure 'Station Empty Minutes' = SUM ( fact_station_status_hourly[minutes_empty] )
+		formatString: "#,0 "
+		displayFolder: Stations
+		lineageTag: ce34081e-ab7a-42b7-8648-03b1b3b05807
+
+		changedProperty = DisplayFolder
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Station Full Minutes' = SUM ( fact_station_status_hourly[minutes_full] )
+		formatString: " #,0"
+		displayFolder: Others
+		lineageTag: 89125224-60c4-4bed-bbf3-3281985a7caf
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure '% Time Empty' =
+			
+			DIVIDE ( [Station Empty Minutes], SUM ( fact_station_status_hourly[observed_min] ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Others
+		lineageTag: 0388f788-c8f0-479c-908a-ac794d9223dd
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+	measure 'Avg Bikes Available' = AVERAGE ( fact_station_status_hourly[avg_bikes] )
+		formatString: " #0.0"
+		displayFolder: Others
+		lineageTag: b9403c03-19fa-4dc8-afcd-c68b2fd8f614
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure Runs = COUNTROWS ( etl_run_log )
+		formatString: #,0
+		displayFolder: Health
+		lineageTag: bc637749-61c7-40d0-95fd-da78851071e9
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Failed Runs' = CALCULATE ( [Runs], etl_run_log[status] = "Failed" )
+		formatString: #,0
+		displayFolder: Health
+		lineageTag: 884246dc-c881-46fe-8ef5-d363619e4aea
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Rows Quarantined' = SUM ( dq_metrics[count] )
+		formatString: #,0
+		displayFolder: Health
+		lineageTag: 545ddd40-a8b5-4fb9-b08b-38eb1932d4cb
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Last Pipeline Run (UTC)' = MAX ( etl_run_log[ended_at] )
+		formatString: yyyy-mm-dd hh:nn
+		displayFolder: Health
+		lineageTag: 42c019f4-5d59-4deb-a398-d52046a1b32f
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Last Trip Loaded' = MAX ( fact_trip[started_at] )
+		formatString: yyyy-mm-dd hh:nn
+		displayFolder: Health
+		lineageTag: c6ff44a3-6c51-42a6-9105-58aabf52e966
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
 	column date
 		dataType: dateTime
 		isKey
