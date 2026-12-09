@@ -1,0 +1,115 @@
+table etl_run_log
+	lineageTag: 1bb0f61c-c295-4242-917d-ab57fa3e3525
+	sourceLineageTag: [dbo].[etl_run_log]
+
+	column log_id
+		dataType: string
+		lineageTag: c503e4cd-2c0a-42c1-b1c6-0968e948718c
+		sourceLineageTag: log_id
+		summarizeBy: none
+		sourceColumn: log_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column pipeline_run_id
+		dataType: string
+		lineageTag: 138eccc5-3a42-4f80-ac1a-9962fba3ee92
+		sourceLineageTag: pipeline_run_id
+		summarizeBy: none
+		sourceColumn: pipeline_run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column notebook
+		dataType: string
+		lineageTag: 457b4c59-39fe-4d49-9a9b-8170bb88d641
+		sourceLineageTag: notebook
+		summarizeBy: none
+		sourceColumn: notebook
+
+		annotation SummarizationSetBy = Automatic
+
+	column source
+		dataType: string
+		lineageTag: 3696abf0-7247-4831-b76b-60b086c9ff84
+		sourceLineageTag: source
+		summarizeBy: none
+		sourceColumn: source
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 8eab72dc-b004-48f3-95ed-da633e2713d8
+		sourceLineageTag: status
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column rows_in
+		dataType: int64
+		formatString: 0
+		lineageTag: e4fc6045-0c97-438c-8ca5-dc1c5665a8f8
+		sourceLineageTag: rows_in
+		summarizeBy: sum
+		sourceColumn: rows_in
+
+		annotation SummarizationSetBy = Automatic
+
+	column rows_out
+		dataType: int64
+		formatString: 0
+		lineageTag: fc0c5a24-2d2d-445a-a6f8-3746eac406d2
+		sourceLineageTag: rows_out
+		summarizeBy: sum
+		sourceColumn: rows_out
+
+		annotation SummarizationSetBy = Automatic
+
+	column rows_quarantined
+		dataType: int64
+		formatString: 0
+		lineageTag: df07a270-6e0f-4f7b-a6ce-626443678ad5
+		sourceLineageTag: rows_quarantined
+		summarizeBy: sum
+		sourceColumn: rows_quarantined
+
+		annotation SummarizationSetBy = Automatic
+
+	column message
+		dataType: string
+		lineageTag: fe8cebba-7f56-47e6-8ff7-be766bd57523
+		sourceLineageTag: message
+		summarizeBy: none
+		sourceColumn: message
+
+		annotation SummarizationSetBy = Automatic
+
+	column started_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d30fbcf8-5dd2-4dd7-b175-d2b0619183cc
+		sourceLineageTag: started_at
+		summarizeBy: none
+		sourceColumn: started_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column ended_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 417cf42c-16b3-465b-9be4-208ea7c1df67
+		sourceLineageTag: ended_at
+		summarizeBy: none
+		sourceColumn: ended_at
+
+		annotation SummarizationSetBy = Automatic
+
+	partition etl_run_log = entity
+		mode: directLake
+		source
+			entityName: etl_run_log
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

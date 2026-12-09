@@ -1,0 +1,172 @@
+table dim_station
+	lineageTag: 2f05f64a-4611-4010-8b55-c7d9d6e96960
+	sourceLineageTag: [dbo].[dim_station]
+
+	column station_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 404c8c77-5597-4cb1-b59f-276a684f15c6
+		sourceLineageTag: station_sk
+		summarizeBy: none
+		sourceColumn: station_sk
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column station_id
+		dataType: string
+		lineageTag: 6bf05532-2e7f-47fe-9579-edbbd048fde9
+		sourceLineageTag: station_id
+		summarizeBy: none
+		sourceColumn: station_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column short_name
+		dataType: string
+		lineageTag: 7f457dd6-ed54-4d2e-978f-8cddf111a761
+		sourceLineageTag: short_name
+		summarizeBy: none
+		sourceColumn: short_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column name
+		dataType: string
+		lineageTag: 71794f54-230b-42a7-b8d7-9aad0a176583
+		sourceLineageTag: name
+		summarizeBy: none
+		sourceColumn: name
+
+		annotation SummarizationSetBy = Automatic
+
+	column lat
+		dataType: double
+		lineageTag: 533e32cb-cf51-4fdf-8f20-a5705d27eda1
+		sourceLineageTag: lat
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: lat
+
+		changedProperty = DataCategory
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column lon
+		dataType: double
+		lineageTag: 337a51d5-813f-465c-909f-1e2a7015386d
+		sourceLineageTag: lon
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: lon
+
+		changedProperty = DataCategory
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column capacity
+		dataType: int64
+		formatString: 0
+		lineageTag: 994fbd1a-3266-4057-8020-8a3c94f73b90
+		sourceLineageTag: capacity
+		summarizeBy: none
+		sourceColumn: capacity
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column region_id
+		dataType: string
+		lineageTag: bfbb0153-2117-417c-9731-1445d6a444c7
+		sourceLineageTag: region_id
+		summarizeBy: none
+		sourceColumn: region_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column station_type
+		dataType: string
+		lineageTag: d527a394-e4fd-407c-9c80-80d837566edc
+		sourceLineageTag: station_type
+		summarizeBy: none
+		sourceColumn: station_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_kiosk
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: ff725843-0098-4db2-b67c-4b9343c577c0
+		sourceLineageTag: has_kiosk
+		summarizeBy: none
+		sourceColumn: has_kiosk
+
+		annotation SummarizationSetBy = Automatic
+
+	column attr_hash
+		dataType: string
+		lineageTag: b3413fb4-ad3d-4181-95a8-2e3850ea66c9
+		sourceLineageTag: attr_hash
+		summarizeBy: none
+		sourceColumn: attr_hash
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_from
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 41f363e3-4fd9-422e-b822-b52ca3b2bbfb
+		sourceLineageTag: valid_from
+		summarizeBy: none
+		sourceColumn: valid_from
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_to
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 7ed43f9f-6a05-4cb3-84e1-0bc8020979d6
+		sourceLineageTag: valid_to
+		summarizeBy: none
+		sourceColumn: valid_to
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_current
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: f960bdf1-388b-4e25-a382-9eb2249b1fc5
+		sourceLineageTag: is_current
+		summarizeBy: none
+		sourceColumn: is_current
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_seen_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 10d7a08b-cfb6-40c2-8f5a-f8a01b2ff2a6
+		sourceLineageTag: last_seen_date
+		summarizeBy: none
+		sourceColumn: last_seen_date
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_station = entity
+		mode: directLake
+		source
+			entityName: dim_station
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

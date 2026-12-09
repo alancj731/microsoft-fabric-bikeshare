@@ -1,0 +1,163 @@
+table fact_station_status_hourly
+	lineageTag: 58d90426-ed85-44a5-a81d-43bad5d650c5
+	sourceLineageTag: [dbo].[fact_station_status_hourly]
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 06bbca09-b04d-43fb-bfe0-2cc7153bb4d0
+		sourceLineageTag: date_key
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column time_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1bdaf0d9-68cb-4a04-b0e8-211f7f2a68bc
+		sourceLineageTag: time_key
+		summarizeBy: none
+		sourceColumn: time_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column station_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3ce551eb-710a-420e-bf8e-4d0230b095c2
+		sourceLineageTag: station_sk
+		summarizeBy: none
+		sourceColumn: station_sk
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column station_id
+		dataType: string
+		lineageTag: fca575f5-7013-449a-bb33-52bb5a596c47
+		sourceLineageTag: station_id
+		summarizeBy: none
+		sourceColumn: station_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_utc
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: ebcce101-7615-49db-aebc-c879c5163def
+		sourceLineageTag: hour_utc
+		summarizeBy: none
+		sourceColumn: hour_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_bikes
+		dataType: double
+		lineageTag: d6de548e-b3d6-4b77-9cd3-bbc2db37b334
+		sourceLineageTag: avg_bikes
+		summarizeBy: sum
+		sourceColumn: avg_bikes
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column min_bikes
+		dataType: int64
+		formatString: 0
+		lineageTag: 0c5b5dda-d3f5-4acc-94f8-4f8e6be05205
+		sourceLineageTag: min_bikes
+		summarizeBy: sum
+		sourceColumn: min_bikes
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_docks
+		dataType: double
+		lineageTag: a9f2f137-a366-4c5b-9d87-a6201d102535
+		sourceLineageTag: avg_docks
+		summarizeBy: sum
+		sourceColumn: avg_docks
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column samples
+		dataType: int64
+		formatString: 0
+		lineageTag: 29303272-a2e9-4c10-912a-3c39ed1d9605
+		sourceLineageTag: samples
+		summarizeBy: sum
+		sourceColumn: samples
+
+		annotation SummarizationSetBy = Automatic
+
+	column samples_empty
+		dataType: int64
+		formatString: 0
+		lineageTag: a1c8304f-8127-4f6e-b856-8e9504c17511
+		sourceLineageTag: samples_empty
+		summarizeBy: sum
+		sourceColumn: samples_empty
+
+		annotation SummarizationSetBy = Automatic
+
+	column samples_full
+		dataType: int64
+		formatString: 0
+		lineageTag: 29b29c81-6e51-456f-ab53-9e33cf09d49a
+		sourceLineageTag: samples_full
+		summarizeBy: sum
+		sourceColumn: samples_full
+
+		annotation SummarizationSetBy = Automatic
+
+	column observed_min
+		dataType: int64
+		formatString: 0
+		lineageTag: c714416b-4516-4a7a-b22e-a2b97fadb450
+		sourceLineageTag: observed_min
+		summarizeBy: sum
+		sourceColumn: observed_min
+
+		annotation SummarizationSetBy = Automatic
+
+	column minutes_empty
+		dataType: double
+		lineageTag: f2e7ce46-3977-4dd8-8b8b-582f376ca189
+		sourceLineageTag: minutes_empty
+		summarizeBy: sum
+		sourceColumn: minutes_empty
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column minutes_full
+		dataType: double
+		lineageTag: 3945c268-8031-4915-a1fa-2e4234f7b17a
+		sourceLineageTag: minutes_full
+		summarizeBy: sum
+		sourceColumn: minutes_full
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_station_status_hourly = entity
+		mode: directLake
+		source
+			entityName: fact_station_status_hourly
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

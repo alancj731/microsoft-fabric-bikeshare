@@ -1,0 +1,42 @@
+relationship a8fef207-40ef-9fe9-1aaf-1b1b06623761
+	fromColumn: fact_trip.start_date_key
+	toColumn: dim_date.date_key
+
+relationship 01a36325-e3e4-09f6-6e42-30021d9d3398
+	isActive: false
+	fromColumn: fact_trip.end_date_key
+	toColumn: dim_date.date_key
+
+relationship 7836b4b8-d87b-237d-9d5f-fef7386a2f4a
+	fromColumn: fact_trip.start_time_key
+	toColumn: dim_time.time_key
+
+relationship 9bccedc0-03ba-33b1-94b5-1258f60f646d
+	fromColumn: fact_trip.start_station_sk
+	toColumn: dim_station.station_sk
+
+relationship c7492e67-13cf-3a92-63b8-d6d94f2e97d2
+	isActive: false
+	fromColumn: fact_trip.end_station_sk
+	toColumn: dim_station.station_sk
+
+relationship 957b41b6-d428-272e-30cb-021d25748cb1
+	fromColumn: fact_trip.weather_hour_key
+	toColumn: dim_weather_hour.weather_hour_key
+
+relationship 36e4311c-c12f-3ea5-e16e-ca1c39176b0c
+	fromColumn: fact_station_status_hourly.time_key
+	toColumn: dim_time.time_key
+
+relationship 46711fa2-797f-8c2c-9fd4-5d0f6ca009ed
+	fromColumn: fact_station_status_hourly.date_key
+	toColumn: dim_date.date_key
+
+relationship 60cf491d-1292-4ddb-cc00-2f580d0be7b2
+	fromColumn: fact_station_status_hourly.station_sk
+	toColumn: dim_station.station_sk
+
+relationship bef0de04-4b45-3b05-18b8-a803cf36027b
+	fromColumn: fact_station_status_hourly.station_id
+	toColumn: dim_region.region_id
+

@@ -1,0 +1,79 @@
+table dim_time
+	lineageTag: 3e273858-2576-483a-be81-c6b8c7d914b6
+	sourceLineageTag: [dbo].[dim_time]
+
+	column time_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 59ad3237-bcbc-4a78-a55b-4687691b074a
+		sourceLineageTag: time_key
+		summarizeBy: none
+		sourceColumn: time_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_label
+		dataType: string
+		lineageTag: 849a6493-2569-4d30-afad-f6cb1c49f295
+		sourceLineageTag: hour_label
+		summarizeBy: none
+		sourceColumn: hour_label
+		sortByColumn: time_key
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_12_label
+		dataType: string
+		lineageTag: 440af3a2-8265-4dd7-bd38-7bac6973b9b9
+		sourceLineageTag: hour_12_label
+		summarizeBy: none
+		sourceColumn: hour_12_label
+		sortByColumn: time_key
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_part
+		dataType: string
+		lineageTag: 51f18eb8-f80e-4335-a05d-ef18a9e3fd08
+		sourceLineageTag: day_part
+		summarizeBy: none
+		sourceColumn: day_part
+		sortByColumn: day_part_sort
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_part_sort
+		dataType: int64
+		formatString: 0
+		lineageTag: 8b6b275b-09d7-482c-b13c-9cf42159ccb4
+		sourceLineageTag: day_part_sort
+		summarizeBy: none
+		sourceColumn: day_part_sort
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column is_peak
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 6d0974ce-c38d-45bf-bcd3-b4f0e00c783b
+		sourceLineageTag: is_peak
+		summarizeBy: none
+		sourceColumn: is_peak
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_time = entity
+		mode: directLake
+		source
+			entityName: dim_time
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

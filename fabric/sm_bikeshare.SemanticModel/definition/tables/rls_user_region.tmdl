@@ -1,0 +1,38 @@
+table rls_user_region
+	isHidden
+	lineageTag: 6381cb6f-992a-4fc9-8af8-7e28f7c2a74d
+	sourceLineageTag: [dbo].[rls_user_region]
+
+	column user_upn
+		dataType: string
+		isHidden
+		lineageTag: 476e449a-ec82-4388-9d61-c27180b0728f
+		sourceLineageTag: user_upn
+		summarizeBy: none
+		sourceColumn: user_upn
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_id
+		dataType: string
+		isHidden
+		lineageTag: 2cf6ee9c-a689-4adf-bbb6-83b7d9c3d725
+		sourceLineageTag: region_id
+		summarizeBy: none
+		sourceColumn: region_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition rls_user_region = entity
+		mode: directLake
+		source
+			entityName: rls_user_region
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+
+	changedProperty = IsHidden
+

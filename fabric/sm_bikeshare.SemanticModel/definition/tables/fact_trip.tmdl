@@ -1,0 +1,183 @@
+table fact_trip
+	lineageTag: 35dc45b3-6458-4645-b7e5-764d0856942d
+	sourceLineageTag: [dbo].[fact_trip]
+
+	column ride_id
+		dataType: string
+		lineageTag: 167fb29a-9324-4e07-87e1-8d71e998064d
+		sourceLineageTag: ride_id
+		summarizeBy: none
+		sourceColumn: ride_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column start_date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 90979659-91fd-405f-9881-b6db276772e0
+		sourceLineageTag: start_date_key
+		summarizeBy: none
+		sourceColumn: start_date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column end_date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 1f925200-167a-4eff-93f9-af3bc18a018e
+		sourceLineageTag: end_date_key
+		summarizeBy: none
+		sourceColumn: end_date_key
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column start_time_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9accebbc-50bb-436d-9bd2-8f2292e9e452
+		sourceLineageTag: start_time_key
+		summarizeBy: none
+		sourceColumn: start_time_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column end_time_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7221ad50-d7e4-4724-9b52-869ccdc7a790
+		sourceLineageTag: end_time_key
+		summarizeBy: none
+		sourceColumn: end_time_key
+
+		changedProperty = IsHidden
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column start_station_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 15cfb78e-657d-4f47-9085-fbeabb4ffb66
+		sourceLineageTag: start_station_sk
+		summarizeBy: none
+		sourceColumn: start_station_sk
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column end_station_sk
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 66f9a2ba-9741-4f16-ba51-f4fe8fa8863d
+		sourceLineageTag: end_station_sk
+		summarizeBy: none
+		sourceColumn: end_station_sk
+
+		changedProperty = IsHidden
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column weather_hour_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6908f643-bf1d-4341-a45f-4b3a69709e9e
+		sourceLineageTag: weather_hour_key
+		summarizeBy: none
+		sourceColumn: weather_hour_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column rideable_type
+		dataType: string
+		lineageTag: d438bca4-a3a1-4a52-bb2c-a5fb33ed394b
+		sourceLineageTag: rideable_type
+		summarizeBy: none
+		sourceColumn: rideable_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column member_type
+		dataType: string
+		lineageTag: 6bda60d3-ed7f-4d76-bef4-7d7b44285f23
+		sourceLineageTag: member_type
+		summarizeBy: none
+		sourceColumn: member_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column duration_min
+		dataType: double
+		lineageTag: f0d4130f-2e4b-4f1e-b20a-1970f33e6d94
+		sourceLineageTag: duration_min
+		summarizeBy: sum
+		sourceColumn: duration_min
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column distance_km
+		dataType: double
+		lineageTag: ef3d4d3f-bd38-4c33-8cf6-ff8cf686ba29
+		sourceLineageTag: distance_km
+		summarizeBy: sum
+		sourceColumn: distance_km
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column started_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: a5c8a933-b0c7-4ad4-828e-f63c6eddfe85
+		sourceLineageTag: started_at
+		summarizeBy: none
+		sourceColumn: started_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column ended_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 8d079f46-f8ae-45d2-93db-b94af6c3b63a
+		sourceLineageTag: ended_at
+		summarizeBy: none
+		sourceColumn: ended_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_month
+		dataType: string
+		lineageTag: 839e887f-b498-42aa-a78d-c3cfb9e06475
+		sourceLineageTag: trip_month
+		summarizeBy: none
+		sourceColumn: trip_month
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_trip = entity
+		mode: directLake
+		source
+			entityName: fact_trip
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

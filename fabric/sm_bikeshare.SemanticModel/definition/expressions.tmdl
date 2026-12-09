@@ -1,0 +1,11 @@
+expression 'DirectLake - lh_gold' =
+		let
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/ee78f271-8f3f-487d-87e6-1673ddff62cf/bf28e73b-7b29-45d5-86e1-9619aea4cd9e", [HierarchicalNavigation=true])
+		in
+		    Source
+	lineageTag: 18943406-098e-4f0d-982c-100db7716e19
+
+	annotation PBI_IncludeFutureArtifacts = False
+
+	annotation PBI_RemovedChildren = [{"remoteItemId":{"analysisServicesObject":{"sourceName":null,"sourceLineageTag":"[dbo].[StationStatus]"}},"objectType":"Table"}]
+

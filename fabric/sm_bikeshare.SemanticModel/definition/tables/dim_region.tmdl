@@ -1,0 +1,29 @@
+table dim_region
+	lineageTag: 5a0b15c8-d97c-4210-97bb-8ed9a6ca2704
+	sourceLineageTag: [dbo].[dim_region]
+
+	column region_id
+		dataType: string
+		lineageTag: ca16378a-e1bb-4ea2-9bee-996e433f6d59
+		sourceLineageTag: region_id
+		summarizeBy: none
+		sourceColumn: region_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_name
+		dataType: string
+		lineageTag: f6e89355-9150-4552-89be-829adf56efaf
+		sourceLineageTag: region_name
+		summarizeBy: none
+		sourceColumn: region_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_region = entity
+		mode: directLake
+		source
+			entityName: dim_region
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+
