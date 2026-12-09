@@ -1,0 +1,38 @@
+table 'Time Intelligence'
+	lineageTag: a3ea3f5b-b601-4905-b3b8-6d75213e2289
+
+	calculationGroup
+
+		calculationItem Current = SELECTEDMEASURE()
+
+		calculationItem YTD = CALCULATE ( SELECTEDMEASURE (), DATESYTD ( dim_date[date] ) )
+
+		calculationItem PY = CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( dim_date[date] ) )
+
+		calculationItem 'YoY %' = VAR PY = CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( dim_date[date] ) ) RETURN DIVIDE ( SELECTEDMEASURE () - PY, PY )
+
+			formatStringDefinition = "0.0%"
+
+		calculationItem 'Rolling 7D' = CALCULATE ( SELECTEDMEASURE (), DATESINPERIOD ( dim_date[date], MAX ( dim_date[date] ), -7, DAY ) )
+
+	column 'Time Calculation'
+		dataType: string
+		lineageTag: 9ce02283-daa8-446c-a16c-2eec142f6fbf
+		summarizeBy: none
+		sourceColumn: Name
+		sortByColumn: Ordinal
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ordinal
+		dataType: int64
+		formatString: 0
+		lineageTag: 8b23150e-0f59-4d08-af10-20dd2c2b54c4
+		summarizeBy: sum
+		sourceColumn: Ordinal
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Time Intelligence' = calculationGroup
+		mode: import
+

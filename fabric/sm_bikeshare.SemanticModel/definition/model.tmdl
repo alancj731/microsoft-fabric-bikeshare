@@ -11,7 +11,7 @@ annotation __PBI_TimeIntelligenceEnabled = 1
 
 annotation PBI_QueryOrder = ["DirectLake - lh_gold"]
 
-annotation PBI_ProTooling = ["DirectLakeOnOneLakeInWeb","WebModelingEdit"]
+annotation PBI_ProTooling = ["DirectLakeOnOneLakeInWeb","WebModelingEdit","CalcGroup"]
 
 ref table dim_date
 ref table dim_region
@@ -23,4 +23,5 @@ ref table etl_run_log
 ref table fact_station_status_hourly
 ref table fact_trip
 ref table rls_user_region
+ref table 'Time Intelligence'
 
