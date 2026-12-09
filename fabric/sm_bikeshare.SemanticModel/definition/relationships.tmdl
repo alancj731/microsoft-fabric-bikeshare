@@ -36,7 +36,7 @@ relationship 60cf491d-1292-4ddb-cc00-2f580d0be7b2
 	fromColumn: fact_station_status_hourly.station_sk
 	toColumn: dim_station.station_sk
 
-relationship bef0de04-4b45-3b05-18b8-a803cf36027b
-	fromColumn: fact_station_status_hourly.station_id
+relationship c28e1cb3-e407-ed0a-114f-ee407d12abd0
+	fromColumn: dim_station.region_id
 	toColumn: dim_region.region_id
 
