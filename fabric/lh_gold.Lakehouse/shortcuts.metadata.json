@@ -11,5 +11,31 @@
         "artifactType": "KustoDatabase"
       }
     }
+  },
+  {
+    "name": "etl_run_log",
+    "path": "/Tables/dbo",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/dbo/etl_run_log",
+        "itemId": "121639d3-2571-bc00-4fcf-da9494a15ab6",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Lakehouse"
+      }
+    }
+  },
+  {
+    "name": "dq_metrics",
+    "path": "/Tables/dbo",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/dbo/dq_metrics",
+        "itemId": "cf254ae3-34d2-b646-412d-546a54f133ad",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Lakehouse"
+      }
+    }
   }
 ]
