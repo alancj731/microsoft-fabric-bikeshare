@@ -285,8 +285,9 @@ table dim_date
 			VAR TotalXX  = SUMX ( Hours, CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) ) ^ 2 )
 			VAR Slope     = DIVIDE ( N * TotalXY - TotalX * TotalY, N * TotalXX - TotalX * TotalX )
 			VAR Intercept = DIVIDE ( TotalY - Slope * TotalX, N )
+			VAR Change = DIVIDE ( Slope * [Rain (mm) Value], Intercept )
 			RETURN
-			    DIVIDE ( Slope * [Rain (mm) Value], Intercept )
+			    MAX ( Change, -1 )
 		formatString: 0.0%;-0.0%;0.0%
 		displayFolder: Weather
 		lineageTag: e5983bb3-7a14-43bf-bbb4-9f7efd74070c

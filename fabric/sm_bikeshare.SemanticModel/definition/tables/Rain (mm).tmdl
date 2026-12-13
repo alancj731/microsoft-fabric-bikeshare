@@ -22,7 +22,7 @@ table 'Rain (mm)'
 
 	partition 'Rain (mm)' = calculated
 		mode: import
-		source = GENERATESERIES(0, 20, 0.5)
+		source = GENERATESERIES ( 0, 8, 0.5 )
 
 	annotation PBI_Id = 5d3d4d3bab714277a6c6e6cf6cbdf546
 
