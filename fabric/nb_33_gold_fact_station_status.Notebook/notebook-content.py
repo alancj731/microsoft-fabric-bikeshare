@@ -38,6 +38,9 @@
 # | `minutes_empty`, `minutes_full` | `samples_empty / samples * observed_min` (same for full) |
 # | `station_sk` | point-in-time lookup in `dim_station` on `station_id`; `-1` if unknown |
 # 
+# Reports from stations that are not in service (`is_installed = 0` or `is_renting = 0`) are
+# ignored: such stations show 0 bikes without being empty because of demand.
+# 
 # Only polled minutes count: hours (or parts of hours) without the poller add nothing, and a
 # stale report (a station that last reported hours ago) cannot fill an hour on its own.
 # 
@@ -104,6 +107,7 @@ def build(since):
            .select("station_id",
                    F.col("num_bikes_available").cast("int").alias("bikes"),
                    F.col("num_docks_available").cast("int").alias("docks"),
+                   ((F.col("is_installed") == 1) & (F.col("is_renting") == 1)).alias("in_service"),
                    F.col("last_reported").cast("long").alias("last_reported"),
                    F.timestamp_seconds(F.col("last_reported").cast("long")).alias("ts"),
                    F.timestamp_seconds(F.col("feed_last_updated").cast("long")).alias("polled"))
@@ -117,7 +121,10 @@ def build(since):
     coverage = (raw.groupBy(F.date_trunc("hour", "polled").alias("hour_utc"))
                    .agg(F.countDistinct(F.date_trunc("minute", "polled")).alias("observed_min")))
 
-    per_hour = (raw.groupBy("station_id", F.date_trunc("hour", "ts").alias("hour_utc"))
+    # out-of-service stations (not installed / not renting) report 0 bikes all day: they are not
+    # "empty because of demand", so they are left out of the availability metrics
+    per_hour = (raw.filter("in_service")
+                   .groupBy("station_id", F.date_trunc("hour", "ts").alias("hour_utc"))
                    .agg(F.avg("bikes").alias("avg_bikes"),
                         F.min("bikes").alias("min_bikes"),
                         F.avg("docks").alias("avg_docks"),

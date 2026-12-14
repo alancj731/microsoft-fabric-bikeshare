@@ -814,6 +814,8 @@ and NYC-local keys.
       → `lh_gold.fact_station_status_hourly`, grain **station × UTC hour**:
       - drops retired-station placeholders (`last_reported` ≈ 1970) and duplicate reports
         (`station_id` + `last_reported`, resent after each poller restart);
+      - ignores reports of stations **not in service** (`is_installed = 0` or `is_renting = 0`):
+        they show 0 bikes all day and would top every "most empty" list;
       - `observed_min` = distinct minutes of the hour in which the poller polled
         (`feed_last_updated`); hours nobody polled get no row;
       - `avg_bikes`, `min_bikes`, `avg_docks`, `samples`, `samples_empty`, `samples_full`,
