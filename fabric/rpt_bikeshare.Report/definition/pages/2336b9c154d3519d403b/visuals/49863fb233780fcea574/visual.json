@@ -4,14 +4,13 @@
   "position": {
     "x": 40,
     "y": 540,
-    "width": 1100,
+    "z": 2000,
     "height": 500,
-    "z": 2,
-    "tabOrder": 2
+    "width": 1100,
+    "tabOrder": 2000
   },
   "visual": {
     "visualType": "scatterChart",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Category": {
@@ -28,7 +27,8 @@
                 }
               },
               "queryRef": "dim_weather_hour.weather_hour_key",
-              "nativeQueryRef": "weather_hour_key"
+              "nativeQueryRef": "weather_hour_key",
+              "active": true
             }
           ]
         },
@@ -51,7 +51,8 @@
                 }
               },
               "queryRef": "Avg(dim_weather_hour.temp_c)",
-              "nativeQueryRef": "Average of temp_c"
+              "nativeQueryRef": "Average of temp_c",
+              "active": true
             }
           ]
         },
@@ -96,6 +97,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

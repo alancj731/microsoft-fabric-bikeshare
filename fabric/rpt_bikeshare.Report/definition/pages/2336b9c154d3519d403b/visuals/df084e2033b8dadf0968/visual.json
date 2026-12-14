@@ -4,14 +4,13 @@
   "position": {
     "x": 1540,
     "y": 700,
-    "width": 340,
+    "z": 5000,
     "height": 160,
-    "z": 5,
-    "tabOrder": 5
+    "width": 340,
+    "tabOrder": 5000
   },
   "visual": {
     "visualType": "card",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Values": {
@@ -55,6 +54,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

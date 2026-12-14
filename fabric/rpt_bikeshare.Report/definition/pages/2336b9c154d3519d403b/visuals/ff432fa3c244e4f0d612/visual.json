@@ -4,14 +4,13 @@
   "position": {
     "x": 40,
     "y": 40,
-    "width": 900,
-    "height": 460,
     "z": 0,
+    "height": 460,
+    "width": 900,
     "tabOrder": 0
   },
   "visual": {
     "visualType": "clusteredColumnChart",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Category": {
@@ -28,7 +27,8 @@
                 }
               },
               "queryRef": "dim_weather_hour.temp_band",
-              "nativeQueryRef": "temp_band"
+              "nativeQueryRef": "temp_band",
+              "active": true
             }
           ]
         },
@@ -73,6 +73,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

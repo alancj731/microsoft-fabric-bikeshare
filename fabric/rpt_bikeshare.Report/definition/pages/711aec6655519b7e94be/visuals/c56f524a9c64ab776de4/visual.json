@@ -4,14 +4,13 @@
   "position": {
     "x": 40,
     "y": 40,
-    "width": 1100,
-    "height": 1000,
     "z": 0,
+    "height": 1000,
+    "width": 1100,
     "tabOrder": 0
   },
   "visual": {
     "visualType": "scatterChart",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Category": {
@@ -28,7 +27,26 @@
                 }
               },
               "queryRef": "dim_station.name",
-              "nativeQueryRef": "name"
+              "nativeQueryRef": "name",
+              "active": true
+            }
+          ]
+        },
+        "Size": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_date"
+                    }
+                  },
+                  "Property": "Trips"
+                }
+              },
+              "queryRef": "dim_date.Trips",
+              "nativeQueryRef": "Trips"
             }
           ]
         },
@@ -51,7 +69,8 @@
                 }
               },
               "queryRef": "Avg(dim_station.lon)",
-              "nativeQueryRef": "Average of lon"
+              "nativeQueryRef": "Average of lon",
+              "active": true
             }
           ]
         },
@@ -75,24 +94,6 @@
               },
               "queryRef": "Avg(dim_station.lat)",
               "nativeQueryRef": "Average of lat"
-            }
-          ]
-        },
-        "Size": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_date"
-                    }
-                  },
-                  "Property": "Trips"
-                }
-              },
-              "queryRef": "dim_date.Trips",
-              "nativeQueryRef": "Trips"
             }
           ]
         }
@@ -119,7 +120,8 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   },
   "filterConfig": {
     "filters": [

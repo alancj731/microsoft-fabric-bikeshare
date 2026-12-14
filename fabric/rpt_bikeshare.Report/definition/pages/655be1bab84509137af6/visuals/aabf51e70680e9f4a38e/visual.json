@@ -4,14 +4,13 @@
   "position": {
     "x": 1660,
     "y": 220,
-    "width": 220,
+    "z": 6000,
     "height": 400,
-    "z": 6,
-    "tabOrder": 6
+    "width": 220,
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "slicer",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Values": {
@@ -28,7 +27,8 @@
                 }
               },
               "queryRef": "dq_metrics._source_month",
-              "nativeQueryRef": "_source_month"
+              "nativeQueryRef": "_source_month",
+              "active": true
             }
           ]
         }
@@ -55,6 +55,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

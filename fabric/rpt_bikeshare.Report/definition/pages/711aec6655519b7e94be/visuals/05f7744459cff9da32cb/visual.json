@@ -4,14 +4,13 @@
   "position": {
     "x": 1180,
     "y": 40,
-    "width": 700,
+    "z": 1000,
     "height": 120,
-    "z": 1,
-    "tabOrder": 1
+    "width": 700,
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "slicer",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Values": {
@@ -28,7 +27,8 @@
                 }
               },
               "queryRef": "dim_region.region_name",
-              "nativeQueryRef": "region_name"
+              "nativeQueryRef": "region_name",
+              "active": true
             }
           ]
         }
@@ -70,6 +70,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

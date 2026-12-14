@@ -4,14 +4,13 @@
   "position": {
     "x": 1540,
     "y": 880,
-    "width": 340,
+    "z": 6000,
     "height": 160,
-    "z": 6,
-    "tabOrder": 6
+    "width": 340,
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "slicer",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Values": {
@@ -28,7 +27,8 @@
                 }
               },
               "queryRef": "dim_time.day_part",
-              "nativeQueryRef": "day_part"
+              "nativeQueryRef": "day_part",
+              "active": true
             }
           ]
         }
@@ -70,6 +70,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

@@ -4,14 +4,13 @@
   "position": {
     "x": 980,
     "y": 40,
-    "width": 900,
+    "z": 1000,
     "height": 460,
-    "z": 1,
-    "tabOrder": 1
+    "width": 900,
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "clusteredColumnChart",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Category": {
@@ -28,7 +27,8 @@
                 }
               },
               "queryRef": "dim_weather_hour.precip_category",
-              "nativeQueryRef": "precip_category"
+              "nativeQueryRef": "precip_category",
+              "active": true
             }
           ]
         },
@@ -73,6 +73,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

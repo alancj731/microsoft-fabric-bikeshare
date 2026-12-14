@@ -2,16 +2,15 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "f18b0fc1d5ba4c78d855",
   "position": {
-    "x": 630,
+    "x": 740,
     "y": 630,
+    "z": 7000,
+    "height": 400,
     "width": 600,
-    "height": 410,
-    "z": 7,
-    "tabOrder": 7
+    "tabOrder": 7000
   },
   "visual": {
     "visualType": "clusteredBarChart",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Category": {
@@ -21,14 +20,31 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dim_time"
+                      "Entity": "dim_weather_hour"
                     }
                   },
-                  "Property": "day_part"
+                  "Property": "precip_category"
                 }
               },
-              "queryRef": "dim_time.day_part",
-              "nativeQueryRef": "day_part"
+              "queryRef": "dim_weather_hour.precip_category",
+              "nativeQueryRef": "Precipitation",
+              "displayName": "Precipitation"
+            }
+          ],
+          "fieldParameters": [
+            {
+              "parameterExpr": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Breakdown by"
+                    }
+                  },
+                  "Property": "Breakdown by"
+                }
+              },
+              "index": 0,
+              "length": 1
             }
           ]
         },
@@ -66,13 +82,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Trips by day part'"
+                  "Value": "'Trips by breakdown'"
                 }
               }
             }
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }
