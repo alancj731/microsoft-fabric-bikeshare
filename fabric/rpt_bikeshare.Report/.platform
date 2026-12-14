@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "rpt_bikeshare"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "09326ed4-2e03-8ee8-47ab-848f6ee320fb"
+  }
+}

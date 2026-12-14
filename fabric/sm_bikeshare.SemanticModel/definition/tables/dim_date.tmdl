@@ -301,13 +301,17 @@ table dim_date
 	column date
 		dataType: dateTime
 		isKey
-		formatString: General Date
+		formatString: yyyy-mm-dd
 		lineageTag: 8ea4f3fc-6d28-4bc0-a94b-58f6fb8075d7
 		sourceLineageTag: date
 		summarizeBy: none
 		sourceColumn: date
 
+		changedProperty = FormatString
+
 		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isCustom":true}
 
 	column date_key
 		dataType: int64
