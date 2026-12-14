@@ -20,15 +20,16 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dim_weather_hour"
+                      "Entity": "fact_trip"
                     }
                   },
-                  "Property": "precip_category"
+                  "Property": "rideable_type"
                 }
               },
-              "queryRef": "dim_weather_hour.precip_category",
-              "nativeQueryRef": "Precipitation",
-              "displayName": "Precipitation"
+              "queryRef": "fact_trip.rideable_type",
+              "nativeQueryRef": "Bike Type",
+              "active": true,
+              "displayName": "Bike Type"
             }
           ],
           "fieldParameters": [
@@ -66,6 +67,24 @@
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_date"
+                  }
+                },
+                "Property": "Trips"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
       }
     },
     "visualContainerObjects": {
@@ -82,7 +101,52 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Trips by breakdown'"
+                  "Value": "''"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'wf_standard-font, helvetica, arial, sans-serif'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "15D"
+                }
+              }
+            },
+            "heading": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Heading3'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#242424'"
+                    }
+                  }
                 }
               }
             }

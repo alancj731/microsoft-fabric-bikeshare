@@ -72,8 +72,53 @@
             }
           }
         }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "d6b1176003760b557bbc",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_weather_hour"
+              }
+            },
+            "Property": "precip_category"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "4656e7fb0c61f5f18766",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_date"
+              }
+            },
+            "Property": "Avg Trips per Hour"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

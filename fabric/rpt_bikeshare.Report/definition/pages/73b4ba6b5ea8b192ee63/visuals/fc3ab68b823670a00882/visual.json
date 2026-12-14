@@ -81,7 +81,7 @@
                           [
                             {
                               "Literal": {
-                                "Value": "'''dim_weather_hour''[precip_category]'"
+                                "Value": "'''fact_trip''[rideable_type]'"
                               }
                             }
                           ]
@@ -109,7 +109,7 @@
                                 "0": [
                                   {
                                     "Literal": {
-                                      "Value": "'''dim_weather_hour''[precip_category]'"
+                                      "Value": "'''fact_trip''[rideable_type]'"
                                     }
                                   }
                                 ]
@@ -133,7 +133,7 @@
                         },
                         "valueMap": [
                           {
-                            "0": "Precipitation"
+                            "0": "Bike Type"
                           }
                         ]
                       }
