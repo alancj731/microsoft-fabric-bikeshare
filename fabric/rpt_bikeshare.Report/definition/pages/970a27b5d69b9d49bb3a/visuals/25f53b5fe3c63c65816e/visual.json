@@ -4,14 +4,13 @@
   "position": {
     "x": 40,
     "y": 730,
-    "width": 900,
-    "height": 320,
     "z": 9,
+    "height": 320,
+    "width": 900,
     "tabOrder": 9
   },
   "visual": {
     "visualType": "clusteredBarChart",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Category": {
@@ -28,7 +27,8 @@
                 }
               },
               "queryRef": "dim_time.day_part",
-              "nativeQueryRef": "day_part"
+              "nativeQueryRef": "day_part",
+              "active": true
             }
           ]
         },
@@ -73,6 +73,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

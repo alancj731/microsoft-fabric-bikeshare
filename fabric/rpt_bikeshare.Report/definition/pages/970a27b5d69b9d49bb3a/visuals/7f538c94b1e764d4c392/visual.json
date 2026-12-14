@@ -4,14 +4,13 @@
   "position": {
     "x": 980,
     "y": 730,
-    "width": 900,
-    "height": 320,
     "z": 10,
+    "height": 320,
+    "width": 900,
     "tabOrder": 10
   },
   "visual": {
     "visualType": "lineChart",
-    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
         "Category": {
@@ -28,7 +27,8 @@
                 }
               },
               "queryRef": "dim_date.date",
-              "nativeQueryRef": "date"
+              "nativeQueryRef": "date",
+              "active": true
             }
           ]
         },
@@ -73,6 +73,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }
