@@ -1,0 +1,101 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "49863fb233780fcea574",
+  "position": {
+    "x": 40,
+    "y": 540,
+    "width": 1100,
+    "height": 500,
+    "z": 2,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "scatterChart",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_weather_hour"
+                    }
+                  },
+                  "Property": "weather_hour_key"
+                }
+              },
+              "queryRef": "dim_weather_hour.weather_hour_key",
+              "nativeQueryRef": "weather_hour_key"
+            }
+          ]
+        },
+        "X": {
+          "projections": [
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_weather_hour"
+                        }
+                      },
+                      "Property": "temp_c"
+                    }
+                  },
+                  "Function": 1
+                }
+              },
+              "queryRef": "Avg(dim_weather_hour.temp_c)",
+              "nativeQueryRef": "Average of temp_c"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_date"
+                    }
+                  },
+                  "Property": "Avg Trips per Hour"
+                }
+              },
+              "queryRef": "dim_date.Avg Trips per Hour",
+              "nativeQueryRef": "Avg Trips per Hour"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Hourly trips vs temperature (one dot per hour)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

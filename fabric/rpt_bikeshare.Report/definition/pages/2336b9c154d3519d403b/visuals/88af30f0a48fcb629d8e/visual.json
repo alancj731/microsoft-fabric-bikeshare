@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "88af30f0a48fcb629d8e",
+  "position": {
+    "x": 1180,
+    "y": 700,
+    "width": 340,
+    "height": 340,
+    "z": 4,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "slicer",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Rain (mm)"
+                    }
+                  },
+                  "Property": "Rain (mm)"
+                }
+              },
+              "queryRef": "Rain (mm).Rain (mm)",
+              "nativeQueryRef": "Rain (mm)"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Rain (mm per hour)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1026,24 +1026,31 @@ Title Trips by Breakdown =
 
 Use it in a visual's **Title → fx → Field value**.
 - [ ] **What-if parameter** `Rain (mm)` (Modeling → New parameter → Numeric range, 0 to 20,
-      increment 0.5, default 0) and a regression of trips per hour on rainfall with `LINESTX`
-      (home: `dim_weather_hour`, folder *Weather*):
+      increment 0.5, default 0) and a regression of trips per hour on rainfall
+      (home: `dim_date` like the other measures, folder *Weather*, format `0.0%`):
 
 ```dax
-Est. Demand Change % at Rain =
+Est. Demand Change % at Rain =      // least-squares line: trips per hour vs rain (mm)
 VAR Hours =
     FILTER (
-        ADDCOLUMNS (
-            VALUES ( dim_weather_hour[weather_hour_key] ),
-            "@trips", [Trips],
-            "@mm", CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) )
-        ),
-        NOT ISBLANK ( [@trips] ) && NOT ISBLANK ( [@mm] )
+        VALUES ( dim_weather_hour[weather_hour_key] ),
+        NOT ISBLANK ( [Trips] )
+            && NOT ISBLANK ( CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) ) )
     )
-VAR Fit = LINESTX ( Hours, [@trips], [@mm] )
-VAR Rain = 'Rain (mm)'[Rain (mm) Value]
-RETURN MAXX ( Fit, DIVIDE ( [Slope1] * Rain, [Intercept] ) )
+VAR N        = COUNTROWS ( Hours )
+VAR TotalX   = SUMX ( Hours, CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) ) )
+VAR TotalY   = SUMX ( Hours, [Trips] )
+VAR TotalXY  = SUMX ( Hours, CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) ) * [Trips] )
+VAR TotalXX  = SUMX ( Hours, CALCULATE ( MAX ( dim_weather_hour[precip_mm] ) ) ^ 2 )
+VAR Slope     = DIVIDE ( N * TotalXY - TotalX * TotalY, N * TotalXX - TotalX * TotalX )
+VAR Intercept = DIVIDE ( TotalY - Slope * TotalX, N )
+RETURN
+    DIVIDE ( Slope * [Rain (mm) Value], Intercept )
 ```
+
+> Variable names must not clash with DAX functions (names are case-insensitive: `SumX` = `SUMX`).
+> The `LINESTX` version (`MAXX ( LINESTX ( … ), [Slope1] … )`) was rejected by the Fabric web
+> editor, so the slope and intercept are computed directly.
 
 - [ ] **Row-level security** role `Region` (Manage roles → `dim_region` → DAX editor):
 

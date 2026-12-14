@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "df084e2033b8dadf0968",
+  "position": {
+    "x": 1540,
+    "y": 700,
+    "width": 340,
+    "height": 160,
+    "z": 5,
+    "tabOrder": 5
+  },
+  "visual": {
+    "visualType": "card",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_date"
+                    }
+                  },
+                  "Property": "Est. Demand Change % at Rain"
+                }
+              },
+              "queryRef": "dim_date.Est. Demand Change % at Rain",
+              "nativeQueryRef": "Est. Demand Change % at Rain"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Est. demand change (linear estimate)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

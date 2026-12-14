@@ -1,0 +1,78 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "ff432fa3c244e4f0d612",
+  "position": {
+    "x": 40,
+    "y": 40,
+    "width": 900,
+    "height": 460,
+    "z": 0,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_weather_hour"
+                    }
+                  },
+                  "Property": "temp_band"
+                }
+              },
+              "queryRef": "dim_weather_hour.temp_band",
+              "nativeQueryRef": "temp_band"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_date"
+                    }
+                  },
+                  "Property": "Avg Trips per Hour"
+                }
+              },
+              "queryRef": "dim_date.Avg Trips per Hour",
+              "nativeQueryRef": "Avg Trips per Hour"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Avg trips per hour by temperature'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

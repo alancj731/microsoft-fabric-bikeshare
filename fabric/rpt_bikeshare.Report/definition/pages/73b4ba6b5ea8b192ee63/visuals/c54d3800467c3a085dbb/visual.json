@@ -1,34 +1,39 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
-  "name": "3a92a7ae04a1c678254b",
+  "name": "c54d3800467c3a085dbb",
   "position": {
-    "x": 1131.1719526014633,
-    "y": 0,
-    "z": 1,
-    "height": 280.21432868394913,
-    "width": 343.82126218889465,
-    "tabOrder": 1
+    "x": 40,
+    "y": 630,
+    "width": 560,
+    "height": 410,
+    "z": 6,
+    "tabOrder": 6
   },
   "visual": {
-    "visualType": "tableEx",
+    "visualType": "donutChart",
+    "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
-        "Values": {
+        "Category": {
           "projections": [
             {
               "field": {
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dim_date"
+                      "Entity": "fact_trip"
                     }
                   },
-                  "Property": "date"
+                  "Property": "member_type"
                 }
               },
-              "queryRef": "dim_date.date",
-              "nativeQueryRef": "date"
-            },
+              "queryRef": "fact_trip.member_type",
+              "nativeQueryRef": "member_type"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
             {
               "field": {
                 "Measure": {
@@ -47,24 +52,27 @@
         }
       }
     },
-    "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "4f8cbbbaa42a10808d53",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_date"
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
               }
             },
-            "Property": "date"
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Member vs casual'"
+                }
+              }
+            }
           }
-        },
-        "type": "Categorical"
-      }
-    ]
+        }
+      ]
+    }
   }
 }
