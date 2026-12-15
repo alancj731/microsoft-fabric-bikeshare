@@ -44,7 +44,10 @@ table dim_date
 
 	measure 'Member Share %' =
 			
-			DIVIDE ( CALCULATE ( [Trips], fact_trip[member_type] = "member" ), [Trips] )
+			DIVIDE (
+			    CALCULATE ( [Trips], KEEPFILTERS ( fact_trip[member_type] = "member" ) ) + 0,
+			    [Trips]
+			)
 		formatString: 0.00%;-0.00%;0.00%
 		displayFolder: Trips
 		lineageTag: f1154ce8-77dd-4d14-afde-91d365cbee25

@@ -23,13 +23,13 @@
                       "Entity": "fact_trip"
                     }
                   },
-                  "Property": "rideable_type"
+                  "Property": "member_type"
                 }
               },
-              "queryRef": "fact_trip.rideable_type",
-              "nativeQueryRef": "Bike Type",
+              "queryRef": "fact_trip.member_type",
+              "nativeQueryRef": "Member Type",
               "active": true,
-              "displayName": "Bike Type"
+              "displayName": "Member Type"
             }
           ],
           "fieldParameters": [

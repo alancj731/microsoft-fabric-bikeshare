@@ -81,7 +81,7 @@
                           [
                             {
                               "Literal": {
-                                "Value": "'''fact_trip''[rideable_type]'"
+                                "Value": "'''fact_trip''[member_type]'"
                               }
                             }
                           ]
@@ -109,7 +109,7 @@
                                 "0": [
                                   {
                                     "Literal": {
-                                      "Value": "'''fact_trip''[rideable_type]'"
+                                      "Value": "'''fact_trip''[member_type]'"
                                     }
                                   }
                                 ]
@@ -133,7 +133,7 @@
                         },
                         "valueMap": [
                           {
-                            "0": "Bike Type"
+                            "0": "Member Type"
                           }
                         ]
                       }
@@ -195,5 +195,23 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "8eef86092caa9e0435af",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Breakdown by"
+              }
+            },
+            "Property": "Breakdown by"
+          }
+        },
+        "type": "Categorical"
+      }
+    ]
   }
 }
