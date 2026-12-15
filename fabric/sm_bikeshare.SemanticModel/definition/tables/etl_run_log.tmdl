@@ -49,21 +49,25 @@ table etl_run_log
 
 	column rows_in
 		dataType: int64
-		formatString: 0
+		formatString: #,0
 		lineageTag: e4fc6045-0c97-438c-8ca5-dc1c5665a8f8
 		sourceLineageTag: rows_in
 		summarizeBy: sum
 		sourceColumn: rows_in
 
+		changedProperty = FormatString
+
 		annotation SummarizationSetBy = Automatic
 
 	column rows_out
 		dataType: int64
-		formatString: 0
+		formatString: #,0
 		lineageTag: fc0c5a24-2d2d-445a-a6f8-3746eac406d2
 		sourceLineageTag: rows_out
 		summarizeBy: sum
 		sourceColumn: rows_out
+
+		changedProperty = FormatString
 
 		annotation SummarizationSetBy = Automatic
 
@@ -98,13 +102,17 @@ table etl_run_log
 
 	column ended_at
 		dataType: dateTime
-		formatString: General Date
+		formatString: yyyy-mm-dd hh:nn
 		lineageTag: 417cf42c-16b3-465b-9be4-208ea7c1df67
 		sourceLineageTag: ended_at
 		summarizeBy: none
 		sourceColumn: ended_at
 
+		changedProperty = FormatString
+
 		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isCustom":true}
 
 	partition etl_run_log = entity
 		mode: directLake

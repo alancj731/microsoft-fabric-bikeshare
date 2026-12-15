@@ -298,6 +298,37 @@ table dim_date
 
 		changedProperty = FormatString
 
+	measure 'Run Duration (s)' =
+			
+			SUMX ( etl_run_log, DATEDIFF ( etl_run_log[started_at], etl_run_log[ended_at], SECOND ) )
+		formatString: #,0
+		displayFolder: Health
+		lineageTag: 9f5fe189-fc77-4872-9d3b-d5f3b45340db
+
+		changedProperty = DisplayFolder
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	measure 'Status Color' =
+			
+			SWITCH (
+			    SELECTEDVALUE ( etl_run_log[status] ),
+			    "Failed",    "#E15759",   -- red
+			    "Succeeded", "#2CA58D"    -- green (theme green, same as the chart)
+			)
+		displayFolder: Health
+		lineageTag: 24735b0c-86d1-45cf-8432-b8929f54b0a9
+
+		changedProperty = DisplayFolder
+
+		changedProperty = Name
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
 	column date
 		dataType: dateTime
 		isKey

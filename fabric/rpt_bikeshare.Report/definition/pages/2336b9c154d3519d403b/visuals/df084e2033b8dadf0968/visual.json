@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "df084e2033b8dadf0968",
   "position": {
-    "x": 1179.504132231405,
-    "y": 850.24793388429759,
+    "x": 1179.262520638415,
+    "y": 854.64832140891576,
     "z": 5000,
-    "height": 160,
-    "width": 341.15702479338842,
+    "height": 185.13153549807376,
+    "width": 327.15024766097963,
     "tabOrder": 5000
   },
   "visual": {
@@ -56,23 +56,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "ca9f6e4aa79cc829023e",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_date"
-              }
-            },
-            "Property": "Est. Demand Change % at Rain"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
   }
 }

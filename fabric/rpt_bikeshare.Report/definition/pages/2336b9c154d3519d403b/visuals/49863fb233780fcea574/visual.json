@@ -167,56 +167,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "597c1b0b8e81e78d455e",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_weather_hour"
-              }
-            },
-            "Property": "weather_hour_key"
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "477352e9ba40beffaa5d",
-        "field": {
-          "Aggregation": {
-            "Expression": {
-              "Column": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "dim_weather_hour"
-                  }
-                },
-                "Property": "temp_c"
-              }
-            },
-            "Function": 1
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "2707d95f183670811ea9",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_date"
-              }
-            },
-            "Property": "Avg Trips per Hour"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
   }
 }

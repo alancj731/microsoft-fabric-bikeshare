@@ -2,8 +2,8 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "bfdafadead1ca37095cb",
   "position": {
-    "x": 1580.1652892561983,
-    "y": 850.24793388429759,
+    "x": 1578.6901485965877,
+    "y": 863.52449091909739,
     "z": 7000,
     "height": 96.528925619834709,
     "width": 300.16528925619838,
@@ -158,23 +158,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "f719b29d46cef0faae5e",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_date"
-              }
-            },
-            "Property": "year"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
   }
 }

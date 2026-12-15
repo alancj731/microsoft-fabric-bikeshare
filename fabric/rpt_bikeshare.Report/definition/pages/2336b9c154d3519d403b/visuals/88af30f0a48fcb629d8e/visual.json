@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "88af30f0a48fcb629d8e",
   "position": {
-    "x": 1179.504132231405,
-    "y": 703.47107438016531,
+    "x": 1180.5305448541553,
+    "y": 702.485415520088,
     "z": 4000,
-    "height": 146.77685950413223,
-    "width": 699.50413223140492,
+    "height": 130.60649422124382,
+    "width": 699.94936708860757,
     "tabOrder": 4000
   },
   "visual": {
@@ -219,23 +219,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "931eda2b33bf1584d9d0",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Rain (mm)"
-              }
-            },
-            "Property": "Rain (mm)"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
   }
 }
