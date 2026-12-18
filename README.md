@@ -2,17 +2,146 @@
 
 An end-to-end Microsoft Fabric project: public bike-share, weather and holiday data → medallion
 lakehouse (bronze → silver → gold) → real-time station monitoring → Direct Lake Power BI report,
-all deployed through Git and CI/CD.
+with every Fabric item under source control through Fabric Git integration.
 
 See **[guide.md](guide.md)** for the full step-by-step plan.
+
+## Highlights
+
+- **Metadata-driven ingestion:** one pipeline loops over an `ingestion_config` table; adding or disabling a
+  source is a config change, not a pipeline change.
+- **Incremental and idempotent:** per-source watermarks, each load replaces only its own partition, and the
+  watermark moves only after success, so re-runs never duplicate data.
+- **Data-quality framework:** rule-based checks in silver send failing rows to a quarantine table and record
+  counts per rule in `dq_metrics`; the rules live in `src/bikeshare` with 15 pytest unit tests.
+- **SCD Type 2** station dimension built with Delta `MERGE`, replaying daily snapshots in date order.
+- **Real-time path:** a GBFS poller on Cloud Run → Eventstream → Eventhouse (KQL materialized view for hourly
+  rollups) → Real-Time Dashboard and an Activator email alert when a watched station is empty for over 15 min.
+- **Batch and streaming in one model:** the Eventhouse table is shortcut into `lh_gold` via OneLake and rolled
+  up into `fact_station_status_hourly`, next to the batch `fact_trip`.
+- **Star schema** with two fact grains and role-playing date and station dimensions (start / end).
+- **Direct Lake semantic model** with a calculation group (time intelligence), a field parameter, a what-if
+  parameter (rain), row-level security by region, and a drill-through station page.
+- **Run auditing:** every notebook run writes to `etl_run_log`, shown on an ops-health report page alongside the
+  DQ metrics.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph SRC["Public sources"]
+    trips["Citi Bike trip files<br/>monthly zip"]
+    weather["Open-Meteo<br/>hourly weather"]
+    hol["Nager.Date<br/>US holidays"]
+    gbfs["Citi Bike GBFS<br/>live feed"]
+  end
+
+  subgraph GCP["Google Cloud"]
+    poller["Cloud Run job<br/>poller.py · every 60 s"]
+  end
+
+  subgraph FAB["Microsoft Fabric workspace"]
+    subgraph BATCH["Batch path"]
+      pl["pl_ingest_master<br/>daily 05:00 · config-driven ForEach"]
+      bronze[("lh_bronze<br/>raw files + raw Delta<br/>ingestion_config · etl_run_log")]
+      silver[("lh_silver<br/>clean, typed, conformed<br/>quarantine · dq_metrics")]
+      gold[("lh_gold<br/>star schema<br/>dims · fact_trip · fact_station_status_hourly")]
+    end
+
+    subgraph RT["Real-time path"]
+      es["es_station_status<br/>Eventstream"]
+      eh[("eh_bikeshare<br/>KQL DB · StationStatus")]
+      rtd["rtd_station_ops<br/>Real-Time Dashboard"]
+      act["act_station_alerts<br/>Activator: station empty over 15 min"]
+    end
+
+    subgraph BI["Serving"]
+      sm["sm_bikeshare<br/>Direct Lake model · RLS by region"]
+      rpt["rpt_bikeshare<br/>Power BI report · 6 pages"]
+    end
+  end
+
+  email["Email alert"]
+  git["GitHub repo<br/>fabric/ · notebooks/ · src/ · tests/"]
+
+  trips --> pl
+  weather --> pl
+  hol --> pl
+  gbfs -->|"station_information"| pl
+  gbfs -->|"station_status"| poller
+
+  pl -->|"nb_10–13 ingest"| bronze
+  bronze -->|"nb_20–23 · DQ rules"| silver
+  silver -->|"nb_30–34 · SCD2 MERGE"| gold
+
+  poller -->|"Event Hub protocol"| es
+  es --> eh
+  eh --> rtd
+  eh -->|"KQL every 5 min"| act
+  act --> email
+
+  eh -.->|"OneLake shortcut → nb_33 hourly rollup"| gold
+  bronze -.->|"shortcut: etl_run_log"| gold
+  silver -.->|"shortcut: dq_metrics"| gold
+
+  gold -->|"Direct Lake"| sm
+  sm --> rpt
+
+  git <-.->|"Fabric Git integration"| FAB
+
+  classDef src fill:#eef2f7,stroke:#64748b,color:#111
+  classDef bronzeC fill:#f3e0cc,stroke:#a0622d,color:#111
+  classDef silverC fill:#e5e7eb,stroke:#6b7280,color:#111
+  classDef goldC fill:#fbefc2,stroke:#b8860b,color:#111
+  classDef rtC fill:#dbeafe,stroke:#2563eb,color:#111
+  classDef biC fill:#dcfce7,stroke:#16a34a,color:#111
+  class trips,weather,hol,gbfs,poller,email,git src
+  class pl,bronze bronzeC
+  class silver silverC
+  class gold goldC
+  class es,eh,rtd,act rtC
+  class sm,rpt biC
+```
+
+Solid arrows are data loads; dotted arrows are OneLake shortcuts (no data copied) and Git sync.
+
+## Screenshots
+
+### Power BI report (`rpt_bikeshare`)
+
+| Overview | Weather |
+|---|---|
+| ![Overview page](docs/screenshots/report-pages/report-overview.png) | ![Weather page](docs/screenshots/report-pages/report-weather.png) |
+| Trip KPIs, trips over time, member vs casual, with time-window and breakdown selectors | Demand by temperature band and precipitation, hourly trips vs temperature, what-if rain slider |
+| **Stations** | **Station detail** (drill-through) |
+| ![Stations page](docs/screenshots/report-pages/report-stations.png) | ![Station detail page](docs/screenshots/report-pages/report-station-details.png) |
+| Stations plotted by trips, departures / arrivals / net flow per station; right-click a row to drill through | One station: departures vs arrivals by hour, net flow by day part, daily trend |
+| **Live ops** | **Pipeline health** |
+| ![Live ops page](docs/screenshots/report-pages/report-live-ops.png) | ![Pipeline health page](docs/screenshots/report-pages/report-pipeline-health.png) |
+| From the real-time feed: % of time empty by station and hour, most-empty stations, average bikes by hour | From `etl_run_log` and `dq_metrics`: run log, failed runs, rows quarantined by DQ rule |
+
+### Semantic model (`sm_bikeshare`)
+
+![Semantic model view](docs/screenshots/semantic-model/model-view.png)
+
+Star schema in Direct Lake: `fact_trip` and `fact_station_status_hourly` share `dim_date`, `dim_time` and
+`dim_station`, and `fact_trip` also joins `dim_weather_hour`. Start and end date / station are role-playing
+relationships (one active, one inactive, switched with `USERELATIONSHIP`). `dim_region` filters stations; the `Region`
+RLS role filters it by looking up the signed-in user in `rls_user_region` (no relationship needed). `etl_run_log`
+and `dq_metrics` stand alone for the Pipeline health page.
 
 ## Status
 
 | Phase | Status |
 |---|---|
-| 0 — Workspace & repo setup | code ready, Fabric UI steps to do |
-| 1 — Bronze ingestion (metadata-driven) | code ready, tested locally |
-| 2–7 | not started |
+| 0 — Workspace & repo setup | ✅ done: workspace synced to this repo via Fabric Git integration |
+| 1 — Bronze ingestion (metadata-driven) | ✅ done: `pl_ingest_master` runs daily at 05:00 ET |
+| 2 — Silver: cleaning & data quality | ✅ done |
+| 3 — Gold: star schema & SCD Type 2 | ✅ done |
+| 4 — Real-time: Eventstream, Eventhouse, Activator | ✅ done (poller runs on demand) |
+| 5 — Semantic model & Power BI report | ✅ done |
+| 6 — Orchestration, logging & monitoring | 🟡 partial: run log and Pipeline health page done; `pl_daily_orchestrator` (silver + gold on a schedule) to do |
+| 7 — CI/CD & portfolio polish | 🟡 partial: Git integration and unit tests done; CI workflow and DEV → PROD deployment to do |
 
 ## Repository layout
 
