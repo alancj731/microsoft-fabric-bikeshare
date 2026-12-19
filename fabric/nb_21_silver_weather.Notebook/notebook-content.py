@@ -17,6 +17,10 @@
 # META         }
 # META       ]
 # META     },
+# META     "environment": {
+# META       "environmentId": "3d284130-fd34-b017-40da-b3e938b2efd0",
+# META       "workspaceId": "00000000-0000-0000-0000-000000000000"
+# META     },
 # META     "warehouse": {
 # META       "known_warehouses": []
 # META     }

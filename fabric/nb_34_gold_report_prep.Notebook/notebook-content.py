@@ -16,6 +16,10 @@
 # META           "id": "94a15ab6-da94-4fcf-bc00-2571121639d3"
 # META         }
 # META       ]
+# META     },
+# META     "environment": {
+# META       "environmentId": "3d284130-fd34-b017-40da-b3e938b2efd0",
+# META       "workspaceId": "00000000-0000-0000-0000-000000000000"
 # META     }
 # META   }
 # META }
@@ -186,21 +190,6 @@ with audited(pipeline_run_id, "nb_34_gold_report_prep", "rls_user_region") as st
         print(f"WARNING: rls_map uses region ids not in dim_region: {unknown}")
 
 display(spark.table(RLS))
-
-# METADATA ********************
-
-# META {
-# META   "language": "python",
-# META   "language_group": "synapse_pyspark"
-# META }
-
-# CELL ********************
-
--- %%sql
--- SELECT r.region_id, r.region_name, count(s.station_id) AS stations
--- FROM lh_gold.dbo.dim_region r
--- LEFT JOIN lh_gold.dbo.dim_station s ON s.region_id = r.region_id AND s.is_current
--- GROUP BY 1, 2 ORDER BY 3 DESC
 
 # METADATA ********************
 

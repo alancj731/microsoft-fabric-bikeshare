@@ -8,17 +8,21 @@
 # META   },
 # META   "dependencies": {
 # META     "lakehouse": {
-# META       "default_lakehouse": "54f133ad-546a-412d-b646-34d2cf254ae3",
-# META       "default_lakehouse_name": "lh_silver",
+# META       "default_lakehouse": "94a15ab6-da94-4fcf-bc00-2571121639d3",
+# META       "default_lakehouse_name": "lh_bronze",
 # META       "default_lakehouse_workspace_id": "ee78f271-8f3f-487d-87e6-1673ddff62cf",
 # META       "known_lakehouses": [
 # META         {
-# META           "id": "54f133ad-546a-412d-b646-34d2cf254ae3"
+# META           "id": "bf28e73b-7b29-45d5-86e1-9619aea4cd9e"
 # META         },
 # META         {
-# META           "id": "bf28e73b-7b29-45d5-86e1-9619aea4cd9e"
+# META           "id": "94a15ab6-da94-4fcf-bc00-2571121639d3"
 # META         }
 # META       ]
+# META     },
+# META     "environment": {
+# META       "environmentId": "3d284130-fd34-b017-40da-b3e938b2efd0",
+# META       "workspaceId": "00000000-0000-0000-0000-000000000000"
 # META     }
 # META   }
 # META }
