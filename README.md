@@ -130,6 +130,19 @@ relationships (one active, one inactive, switched with `USERELATIONSHIP`). `dim_
 RLS role filters it by looking up the signed-in user in `rls_user_region` (no relationship needed). `etl_run_log`
 and `dq_metrics` stand alone for the Pipeline health page.
 
+### Daily pipeline (`pl_daily_run`)
+
+![pl_daily_run design](docs/screenshots/pipeline/pl-daily-run-canvas.png)
+
+Ingestion runs first (`pl_ingest_master`), then the silver and gold notebooks in dependency order, in parallel where
+possible. `nb_40_freshness_check` stops the run if the trip data is stale or too many rows are quarantined, so the
+semantic model is refreshed only after every check passes. `wait_for_spark` gives the ingest Spark session time to
+close, because a small capacity cannot start another one straight away.
+
+A successful run:
+
+![pl_daily_run with every step succeeded](docs/screenshots/pipeline/pl-daily-run-success.png)
+
 ## Status
 
 | Phase | Status |
@@ -140,7 +153,7 @@ and `dq_metrics` stand alone for the Pipeline health page.
 | 3 — Gold: star schema & SCD Type 2 | ✅ done |
 | 4 — Real-time: Eventstream, Eventhouse, Activator | ✅ done (poller runs on demand) |
 | 5 — Semantic model & Power BI report | ✅ done |
-| 6 — Orchestration, logging & monitoring | 🟡 partial: run log and Pipeline health page done; `pl_daily_orchestrator` (silver + gold on a schedule) to do |
+| 6 — Orchestration, logging & monitoring | 🟡 partial: run log, Pipeline health page and `pl_daily_run` (ingest → silver → gold → checks → model refresh) done; `pl_daily_orchestrator` (daily schedule + failure email) to do |
 | 7 — CI/CD & portfolio polish | 🟡 partial: Git integration and unit tests done; CI workflow and DEV → PROD deployment to do |
 
 ## Repository layout
