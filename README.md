@@ -1,5 +1,7 @@
 # Bike-Share Demand & Weather Analytics on Microsoft Fabric
 
+[![CI](https://github.com/alancj731/microsoft-fabric-bikeshare/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/alancj731/microsoft-fabric-bikeshare/actions/workflows/ci.yml)
+
 An end-to-end Microsoft Fabric project: public bike-share, weather and holiday data → medallion
 lakehouse (bronze → silver → gold) → real-time station monitoring → Direct Lake Power BI report,
 with every Fabric item under source control through Fabric Git integration.
@@ -22,6 +24,8 @@ See **[guide.md](guide.md)** for the full step-by-step plan.
 - **Star schema** with two fact grains and role-playing date and station dimensions (start / end).
 - **Direct Lake semantic model** with a calculation group (time intelligence), a field parameter, a what-if
   parameter (rain), row-level security by region, and a drill-through station page.
+- **Orchestration and alerting:** one scheduled pipeline runs ingest → silver → gold → freshness check → model
+  refresh every day, retries failed notebooks, and posts to Slack if the run fails.
 - **Run auditing:** every notebook run writes to `etl_run_log`, shown on an ops-health report page alongside the
   DQ metrics.
 
@@ -41,8 +45,10 @@ flowchart LR
   end
 
   subgraph FAB["Microsoft Fabric workspace"]
+    orch["pl_daily_orchestrator → pl_daily_run<br/>daily 05:00 ET · runs the whole batch path"]
+
     subgraph BATCH["Batch path"]
-      pl["pl_ingest_master<br/>daily 05:00 · config-driven ForEach"]
+      pl["pl_ingest_master<br/>config-driven ForEach"]
       bronze[("lh_bronze<br/>raw files + raw Delta<br/>ingestion_config · etl_run_log")]
       silver[("lh_silver<br/>clean, typed, conformed<br/>quarantine · dq_metrics")]
       gold[("lh_gold<br/>star schema<br/>dims · fact_trip · fact_station_status_hourly")]
@@ -62,7 +68,11 @@ flowchart LR
   end
 
   email["Email alert"]
+  slack["Slack alert"]
   git["GitHub repo<br/>fabric/ · notebooks/ · src/ · tests/"]
+
+  orch --> pl
+  orch -->|"on failure"| slack
 
   trips --> pl
   weather --> pl
@@ -95,15 +105,15 @@ flowchart LR
   classDef goldC fill:#fbefc2,stroke:#b8860b,color:#111
   classDef rtC fill:#dbeafe,stroke:#2563eb,color:#111
   classDef biC fill:#dcfce7,stroke:#16a34a,color:#111
-  class trips,weather,hol,gbfs,poller,email,git src
-  class pl,bronze bronzeC
+  class trips,weather,hol,gbfs,poller,email,slack,git src
+  class orch,pl,bronze bronzeC
   class silver silverC
   class gold goldC
   class es,eh,rtd,act rtC
   class sm,rpt biC
 ```
 
-Solid arrows are data loads; dotted arrows are OneLake shortcuts (no data copied) and Git sync.
+Solid arrows are data loads, pipeline calls and alerts; dotted arrows are OneLake shortcuts (no data copied) and Git sync.
 
 ## Screenshots
 
@@ -147,9 +157,9 @@ A successful run:
 
 ![pl_daily_orchestrator after a failed run](docs/screenshots/pipeline/pl-daily-orchestrator-failure.png)
 
-`pl_daily_orchestrator` wraps `pl_daily_run`. If any step inside fails, the On fail path posts the run ID to Slack
-through an incoming webhook. The webhook URL is kept in a Fabric connection, not in this repo. The run shown is a real
-failure in the ingestion step. The message it sent:
+`pl_daily_orchestrator` runs on the daily schedule and wraps `pl_daily_run`. If any step inside fails, the On fail path
+posts the run ID to Slack through an incoming webhook, then `mark_failed` makes the pipeline itself show as failed. The
+webhook URL is kept in a Fabric connection, not in this repo. An alert from another failed run:
 
 ![Slack message with the failed run ID](docs/screenshots/pipeline/failure-alert-slack.png)
 
@@ -158,13 +168,16 @@ failure in the ingestion step. The message it sent:
 | Phase | Status |
 |---|---|
 | 0 — Workspace & repo setup | ✅ done: workspace synced to this repo via Fabric Git integration |
-| 1 — Bronze ingestion (metadata-driven) | ✅ done: `pl_ingest_master` runs daily at 05:00 ET |
+| 1 — Bronze ingestion (metadata-driven) | ✅ done: `pl_ingest_master` runs daily as the first step of `pl_daily_run` |
 | 2 — Silver: cleaning & data quality | ✅ done |
 | 3 — Gold: star schema & SCD Type 2 | ✅ done |
 | 4 — Real-time: Eventstream, Eventhouse, Activator | ✅ done (poller runs on demand) |
 | 5 — Semantic model & Power BI report | ✅ done |
-| 6 — Orchestration, logging & monitoring | 🟡 partial: run log, Pipeline health page and `pl_daily_run` (ingest → silver → gold → checks → model refresh) and the Slack failure alert in `pl_daily_orchestrator` done; daily schedule for `pl_daily_orchestrator` to do |
-| 7 — CI/CD & portfolio polish | 🟡 partial: Git integration and unit tests done; CI workflow and DEV → PROD deployment to do |
+| 6 — Orchestration, logging & monitoring | ✅ done: `pl_daily_orchestrator` runs the full pipeline daily at 05:00 ET, with run log, Pipeline health page, freshness check and Slack failure alert |
+| 7 — CI & portfolio polish | ✅ done: Fabric Git integration, unit tests and a GitHub Actions CI workflow |
+
+The project runs in a single development workspace (`bikeshare-dev`). Deployment to a separate production workspace is
+out of scope.
 
 ## Repository layout
 
