@@ -143,6 +143,16 @@ A successful run:
 
 ![pl_daily_run with every step succeeded](docs/screenshots/pipeline/pl-daily-run-success.png)
 
+### Failure alert (`pl_daily_orchestrator`)
+
+![pl_daily_orchestrator after a failed run](docs/screenshots/pipeline/pl-daily-orchestrator-failure.png)
+
+`pl_daily_orchestrator` wraps `pl_daily_run`. If any step inside fails, the On fail path posts the run ID to Slack
+through an incoming webhook. The webhook URL is kept in a Fabric connection, not in this repo. The run shown is a real
+failure in the ingestion step. The message it sent:
+
+![Slack message with the failed run ID](docs/screenshots/pipeline/failure-alert-slack.png)
+
 ## Status
 
 | Phase | Status |
@@ -153,7 +163,7 @@ A successful run:
 | 3 — Gold: star schema & SCD Type 2 | ✅ done |
 | 4 — Real-time: Eventstream, Eventhouse, Activator | ✅ done (poller runs on demand) |
 | 5 — Semantic model & Power BI report | ✅ done |
-| 6 — Orchestration, logging & monitoring | 🟡 partial: run log, Pipeline health page and `pl_daily_run` (ingest → silver → gold → checks → model refresh) done; `pl_daily_orchestrator` (daily schedule + failure email) to do |
+| 6 — Orchestration, logging & monitoring | 🟡 partial: run log, Pipeline health page and `pl_daily_run` (ingest → silver → gold → checks → model refresh) and the Slack failure alert in `pl_daily_orchestrator` done; daily schedule for `pl_daily_orchestrator` to do |
 | 7 — CI/CD & portfolio polish | 🟡 partial: Git integration and unit tests done; CI workflow and DEV → PROD deployment to do |
 
 ## Repository layout
