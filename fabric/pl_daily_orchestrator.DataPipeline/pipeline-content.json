@@ -1,0 +1,76 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {},
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "6415a885-5fbf-9bff-448b-3c053a9302b5",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "1a45733b-f737-439e-aa2c-ec4359ba4db1"
+        },
+        "policy": {
+          "timeout": "0.06:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "run_daily",
+        "dependsOn": []
+      },
+      {
+        "type": "WebActivity",
+        "typeProperties": {
+          "method": "POST",
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "value": "@concat('{\"text\":\"Bikeshare daily run failed. Run ID: ', pipeline().RunId, '\"}')",
+            "type": "Expression"
+          }
+        },
+        "externalReferences": {
+          "connection": "197071cf-2cd4-431f-96a7-18cfc6560ee6"
+        },
+        "policy": {
+          "timeout": "0.00:10:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "slack_on_failure",
+        "dependsOn": [
+          {
+            "activity": "run_daily",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Fail",
+        "typeProperties": {
+          "message": "Daily run failed. See the failed step in pl_daily_run",
+          "errorCode": "500"
+        },
+        "name": "mark_failed",
+        "dependsOn": [
+          {
+            "activity": "slack_on_failure",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

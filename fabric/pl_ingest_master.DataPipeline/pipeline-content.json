@@ -60,7 +60,7 @@
           {
             "activity": "lkp_config",
             "dependencyConditions": [
-              "Completed"
+              "Succeeded"
             ]
           }
         ]
@@ -92,7 +92,10 @@
                           "workspaceId": "00000000-0000-0000-0000-000000000000",
                           "parameters": {
                             "pipeline_run_id": {
-                              "value": "@pipeline().RunId",
+                              "value": {
+                                "value": "@pipeline().RunId",
+                                "type": "Expression"
+                              },
                               "type": "string"
                             }
                           },
@@ -100,8 +103,8 @@
                         },
                         "policy": {
                           "timeout": "0.02:00:00",
-                          "retry": 2,
-                          "retryIntervalInSeconds": 120,
+                          "retry": 4,
+                          "retryIntervalInSeconds": 180,
                           "secureInput": false,
                           "secureOutput": false
                         },
@@ -120,7 +123,10 @@
                           "workspaceId": "00000000-0000-0000-0000-000000000000",
                           "parameters": {
                             "pipeline_run_id": {
-                              "value": "@pipeline().RunId",
+                              "value": {
+                                "value": "@pipeline().RunId",
+                                "type": "Expression"
+                              },
                               "type": "string"
                             }
                           },
@@ -128,8 +134,8 @@
                         },
                         "policy": {
                           "timeout": "0.00:30:00",
-                          "retry": 2,
-                          "retryIntervalInSeconds": 120,
+                          "retry": 4,
+                          "retryIntervalInSeconds": 180,
                           "secureInput": false,
                           "secureOutput": false
                         },
@@ -148,7 +154,10 @@
                           "workspaceId": "00000000-0000-0000-0000-000000000000",
                           "parameters": {
                             "pipeline_run_id": {
-                              "value": "@pipeline().RunId",
+                              "value": {
+                                "value": "@pipeline().RunId",
+                                "type": "Expression"
+                              },
                               "type": "string"
                             }
                           },
@@ -156,8 +165,8 @@
                         },
                         "policy": {
                           "timeout": "0.00:30:00",
-                          "retry": 2,
-                          "retryIntervalInSeconds": 120,
+                          "retry": 4,
+                          "retryIntervalInSeconds": 180,
                           "secureInput": false,
                           "secureOutput": false
                         },
@@ -176,7 +185,10 @@
                           "workspaceId": "00000000-0000-0000-0000-000000000000",
                           "parameters": {
                             "pipeline_run_id": {
-                              "value": "@pipeline().RunId",
+                              "value": {
+                                "value": "@pipeline().RunId",
+                                "type": "Expression"
+                              },
                               "type": "string"
                             }
                           },
@@ -184,8 +196,8 @@
                         },
                         "policy": {
                           "timeout": "0.00:30:00",
-                          "retry": 2,
-                          "retryIntervalInSeconds": 120,
+                          "retry": 4,
+                          "retryIntervalInSeconds": 180,
                           "secureInput": false,
                           "secureOutput": false
                         },
@@ -199,7 +211,10 @@
                   {
                     "type": "Fail",
                     "typeProperties": {
-                      "message": "@concat('No notebook mapped for source ', item().source)",
+                      "message": {
+                        "value": "@concat('No notebook mapped for source ', item().source)",
+                        "type": "Expression"
+                      },
                       "errorCode": "UNKNOWN_SOURCE"
                     },
                     "name": "fail_unknown_source",
